@@ -50,6 +50,9 @@ def summarize_recording(proto: Any, *, max_sync_delta_ms: float = 40.0) -> dict:
         previous_time, previous_number = frame.time_ns, frame.frame_number
         if frame.exposure_time_ns < 0 or frame.frame_duration_ns < 0 or frame.frame_readout_ns < 0:
             raise ValueError(f"video_meta[{index}] has negative exposure/duration metadata")
+        frame_scalars = (frame.focal_length_mm, frame.est_focal_length_pix, frame.focus_distance_diopters)
+        if not all(math.isfinite(float(value)) for value in frame_scalars):
+            raise ValueError(f"video_meta[{index}] contains non-finite camera metadata")
         ois = []
         for sample in frame.OIS_samples:
             if sample.time_ns <= 0 or not math.isfinite(sample.x_shift) or not math.isfinite(sample.y_shift):
