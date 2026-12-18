@@ -91,3 +91,26 @@ def test_blocks_depth_path_traversal(tmp_path):
     manifest.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="depth_path escapes"):
         prepare_reconstruction(manifest, all_selected=True)
+
+
+def test_preserves_and_validates_depth_confidence_reference(tmp_path):
+    manifest = _make_manifest(tmp_path)
+    confidence = manifest.parent / "frames/confidence.png"
+    confidence.write_bytes(b"confidence")
+    data = json.loads(manifest.read_text())
+    data["frames"][0]["depth_path"] = "frames/depth.png"
+    (manifest.parent / "frames/depth.png").write_bytes(b"depth")
+    data["frames"][0]["depth_confidence_path"] = "frames/confidence.png"
+    manifest.write_text(json.dumps(data))
+    result = prepare_reconstruction(manifest, all_selected=True)
+    assert result["images"][0]["depth_confidence_file"] == "frames/confidence.png"
+
+
+def test_blocks_depth_confidence_path_traversal(tmp_path):
+    manifest = _make_manifest(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["frames"][0]["depth_path"] = "frames/a.jpg"
+    data["frames"][0]["depth_confidence_path"] = "../outside.png"
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="depth_confidence_path escapes"):
+        prepare_reconstruction(manifest, all_selected=True)
