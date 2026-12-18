@@ -113,3 +113,45 @@ def test_rejects_non_finite_fps_and_invalid_duplicate_distance(tmp_path):
         ingest_references([], tmp_path / "nan", fps=float("nan"))
     with pytest.raises(ValueError, match="duplicate_distance"):
         ingest_references([], tmp_path / "distance", duplicate_distance=65)
+
+
+def test_ingests_still_photos_without_video(tmp_path, monkeypatch):
+    import src.reference_ingest as ingest
+
+    photo = tmp_path / "front view.png"
+    photo.write_bytes(b"photo")
+    monkeypatch.setattr(ingest, "_sharpness", lambda path: 12.5)
+    monkeypatch.setattr(ingest, "_dhash", lambda path: "0123456789abcdef")
+    job = tmp_path / "jobs" / "photo_only"
+    result = ingest_references([], job, photos=[photo])
+
+    assert len(result["sources"]) == 1
+    assert result["sources"][0]["source_type"] == "photo"
+    frame = result["frames"][0]
+    assert frame["selected"] is True
+    assert frame["timestamp_seconds"] is None
+    assert (job / frame["output_path"]).is_file()
+
+
+def test_mixes_photo_and_video_frames_in_one_manifest(tmp_path, monkeypatch):
+    import src.reference_ingest as ingest
+
+    video = tmp_path / "turntable.mp4"
+    photo = tmp_path / "detail.jpg"
+    video.write_bytes(b"video")
+    photo.write_bytes(b"photo")
+    sampled_dir = tmp_path / "clip_001"
+    sampled_dir.mkdir()
+    sampled = sampled_dir / "sample_000000.jpg"
+    sampled.write_bytes(b"frame")
+
+    monkeypatch.setattr(ingest, "_extract_sampled", lambda *args: [sampled])
+    monkeypatch.setattr(ingest, "_probe_start_time", lambda video: 0.0)
+    monkeypatch.setattr(ingest, "_sharpness", lambda path: 10.0)
+    hashes = iter(["0000000000000000", "ffffffffffffffff"])
+    monkeypatch.setattr(ingest, "_dhash", lambda path: next(hashes))
+
+    job = tmp_path / "jobs" / "mixed"
+    result = ingest_references([video], job, photos=[photo])
+    assert [source["source_type"] for source in result["sources"]] == ["video", "photo"]
+    assert len([frame for frame in result["frames"] if frame["selected"]]) == 2
