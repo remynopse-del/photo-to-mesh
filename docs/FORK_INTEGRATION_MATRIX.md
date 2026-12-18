@@ -5,8 +5,8 @@ This is an integration map for the repositories already forked under `remynopse-
 | Fork | Best role in this studio | Integration approach | Main caveat |
 |---|---|---|---|
 | [photo-to-mesh](https://github.com/remynopse-del/photo-to-mesh) | Existing host workflow, multi-view ingest, geometry and mesh QA | Active `studio/mobile-reference-workflow` branch | Draft PR; validation still outstanding |
-| [3d-recon](https://github.com/remynopse-del/3d-recon) | Best advanced Android capture reference: poses, intrinsics, depth, coverage guidance | Import `bundle.json` with `src/import_recon_bundle.py`; fuse calibrated ARCore depth into metric PLY with `src/fuse_recon_depth.py` | AGPL-3.0; live handheld tracking remains research-grade |
-| [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Future protobuf-to-canonical-manifest adapter | Distinct wire format; device timestamp source/OIS/DVS matter |
+| [3d-recon](https://github.com/remynopse-del/3d-recon) | Advanced Android RGB-D capture plus DA3/SAM segment-aware point-cloud pipeline | SessionBundle importer, relocalization-safe segment splitting, direct ARCore depth fusion, and separate DA3 worker adapter `src/run_3drecon_cloud.py` | AGPL-3.0; execute in a separate checkout; SAM masks must match the exact capture; segment alignment is not proof of true object correspondence |
+| [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Vendored schema and `src/import_videoimu_metadata.py` audit adapter; frame-to-decoded-video association remains future work | Distinct wire format; device timestamp source/OIS/DVS matter; GPL-3.0 |
 | [Splatman](https://github.com/remynopse-del/Splatman) | Offline mobile Gaussian-splat capture and viewer | UX/architecture reference; optional PLY/SPLAT interchange | Gaussian splats are not watertight meshes; check actual device build |
 | [Strata-3D](https://github.com/remynopse-del/Strata-3D) | Phone photogrammetry and multi-format model viewer | Compare capture UX and mesh import/export; avoid code-copying without license review | AGPL-3.0; OpenMVS is also AGPL-3.0 |
 | [COLMAP](https://github.com/remynopse-del/colmap) | Classical SfM/MVS baseline | Existing CLI adapter | Needs a Linux worker; image overlap and camera calibration affect results |
@@ -50,7 +50,7 @@ Android capture (3d-recon / VideoIMUCapture / Splatman / Strata)
 
 ## Priority decisions
 
-1. Treat `3d-recon` as the leading capture-reference fork because its Android bundle already stores per-frame poses, intrinsics, timestamps, tracking state, blur/exposure signals and optional depth maps. The new importer preserves these fields.
+1. Treat `3d-recon` as the leading capture and measured-depth route. Its separate DA3 worker also offers frame-aware voxel fusion and optional SAM segment alignment; run it only in its own AGPL-3.0 environment and preserve its per-capture caches.
 2. Use `VideoIMUCapture` as a second capture path only after implementing a protobuf adapter and verifying timestamp synchronization and OIS/DVS metadata on the target phone.
 3. Keep Splatman/Gaussian splats as a parallel scene-preview path, not a replacement for mesh reconstruction.
 4. Use Strata-3D as a practical on-device reference, but do not merge its AGPL/OpenMVS components into an MIT host without an explicit licensing decision.
