@@ -70,3 +70,13 @@ index with frame_number. Our adapter now follows this evidence-backed path and
 independently audits MP4 presentation timestamps for drift after a constant
 clock offset. It does not extrapolate metadata for missing frames or claim to
 estimate camera poses.
+
+
+### VideoIMUCapture raw IMU quality stage
+
+The protobuf metadata importer is now followed by
+`src/analyze_videoimu_imu.py`, which checks timestamp cadence and gaps,
+compares measured and advertised rates, summarizes Android accuracy flags
+and raw gyro/accelerometer vectors, and calculates non-overlapping Allan
+deviation only for sufficiently uniform, gap-free samples. Output retains raw
+sensor units. It is explicitly not an IMU preintegrator or pose estimator.
