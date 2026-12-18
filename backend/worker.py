@@ -159,8 +159,9 @@ def process_once(*, timeout_seconds: int = 6 * 60 * 60, runner: Callable = subpr
         return None
     try:
         return run_job(job, timeout_seconds=timeout_seconds, runner=runner)
-    except Exception:
-        return {"job_id": job["id"], "status": "failed"}
+    except Exception as exc:
+        _set_job(job["id"], "failed", f"{type(exc).__name__}: {exc}")
+        return {"job_id": job["id"], "status": "failed", "message": str(exc)[:1000]}
 
 
 def main() -> None:
