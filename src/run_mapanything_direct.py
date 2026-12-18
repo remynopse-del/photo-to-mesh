@@ -61,8 +61,10 @@ def run_mapanything_direct(images_dir, output_dir, repository, *, python_executa
     sparse = output / "sparse"
     if not sparse.is_dir():
         raise RuntimeError("MapAnything GLB exists but COLMAP-format sparse output is missing.")
+    geometry_report = inspect_glb(glb)
     report = {
         "schema_version": 1, "backend": "MapAnything",
+        "geometry_validation": geometry_report,
         "checkpoint": "facebook/map-anything-apache", "checkpoint_license": "Apache-2.0",
         "input_image_count": len(files), "output_glb": str(glb),
         "output_sparse_dir": str(sparse),
