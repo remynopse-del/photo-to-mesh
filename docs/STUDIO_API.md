@@ -51,7 +51,7 @@ The API accepts `colmap`, `vggt`, `mapanything` and `triposr`. COLMAP/VGGT run t
 
 ## Tests
 
-The test suite includes API upload/job/artifact tests, worker queue and staging tests, MapAnything adapter/worker tests, and mobile UI structure checks. Run all tests with:
+The test suite includes API upload/job/artifact tests, worker queue/staging/video-promotion tests, MapAnything and TripoSR adapter/worker tests, and mobile UI structure checks. Run all tests with:
 
 ```bash
 pytest -q
