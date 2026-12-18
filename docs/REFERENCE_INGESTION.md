@@ -9,6 +9,12 @@ source .venv/bin/activate
 python src/reference_ingest.py   /path/to/turntable_front.mp4   /path/to/turntable_back.mp4   --job-id object_scan_001   --fps 2   --max-frames-per-clip 60   --window 3   --output data/jobs
 ```
 
+Still photos can be supplied with `--photos`; they are added to the same manifest and deduplicated against video-derived frames. A photo-only job is also valid:
+
+\`\`\`bash
+python src/reference_ingest.py --photos front.jpg side.jpg back.jpg --job-id photo_scan_001
+\`\`\`
+
 The result is written to `data/jobs/object_scan_001/`:
 
 ```text
@@ -22,7 +28,7 @@ object_scan_001/
 
 ## Manifest
 
-Each sampled frame has a record containing its source clip ID/name, sampled frame index, estimated source timestamp, sharpness score, perceptual hash, selection status, rejection reason, and relative output path when selected. Source records include sampled and selected frame counts.
+Each reference has a record containing its source ID/type/name, frame index, timestamp when applicable, sharpness score, perceptual hash, selection status, rejection reason, and relative output path when selected. Still-photo timestamps are null because no capture timestamp normalization is performed yet. Source records include sampled and selected frame counts.
 
 Timestamps are calculated from the container start time (when ffprobe is installed) plus sampled-frame index divided by the requested sampling FPS. They are sampling timestamps, not guaranteed camera exposure timestamps; variable-frame-rate media and unusual edit lists can introduce small timing differences.
 
