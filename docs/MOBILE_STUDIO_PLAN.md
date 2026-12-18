@@ -171,3 +171,7 @@ calibration and estimation.
 ## Progress update — ARCore raw-depth confidence
 
 Optional SessionBundle depth-confidence images are now imported alongside depth maps. Fusion can reject low-confidence pixels with an explicit 0–255 threshold and records candidate/accepted counts in the audit. This improves sample selection when the capture source actually provides the paired confidence image; it does not correct depth bias or ARCore pose drift.
+
+## Progress update — export packaging
+
+Added a conservative GLB optimization wrapper around the forked glTF-Transform CLI. It preserves measured geometry and scene hierarchy by disabling the CLI's default simplification and other geometry/structure transformations, validates a temporary GLB before atomic publication, and makes lossy WebP compression opt-in.
