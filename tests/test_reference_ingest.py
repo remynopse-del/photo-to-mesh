@@ -20,8 +20,10 @@ def test_refuses_nonempty_job_directory(tmp_path):
     job = tmp_path / "job"
     job.mkdir()
     (job / "keep.txt").write_text("do not overwrite")
+    source = tmp_path / "source.mp4"
+    source.write_bytes(b"video")
     with pytest.raises(FileExistsError, match="not empty"):
-        ingest_references(["unused.mp4"], job)
+        ingest_references([source], job)
 
 
 def test_validates_sampling_parameters(tmp_path):
