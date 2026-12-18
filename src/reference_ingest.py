@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -48,6 +49,8 @@ def _dhash(image_path: Path) -> str:
 
 
 def _hamming_hex(left: str, right: str) -> int:
+    if len(left) != len(right) or not left or any(ch not in "0123456789abcdefABCDEF" for ch in left + right):
+        raise ValueError("Perceptual hashes must be equal-length hexadecimal strings.")
     return sum((int(a, 16) ^ int(b, 16)).bit_count() for a, b in zip(left, right))
 
 
@@ -82,8 +85,12 @@ def ingest_references(
     """
     if not videos:
         raise ValueError("Provide at least one video clip.")
-    if fps <= 0 or max_frames_per_clip < 1 or window < 1:
-        raise ValueError("fps, max_frames_per_clip, and window must be positive.")
+    if not math.isfinite(fps) or fps <= 0 or max_frames_per_clip < 1 or window < 1:
+        raise ValueError("fps, max_frames_per_clip, and window must be positive finite values.")
+    if not math.isfinite(min_sharpness) or min_sharpness < 0:
+        raise ValueError("min_sharpness must be a non-negative finite value.")
+    if not 0 <= duplicate_distance <= 64:
+        raise ValueError("duplicate_distance must be between 0 and 64.")
     sources = [Path(v).expanduser().resolve() for v in videos]
     missing = [str(p) for p in sources if not p.is_file()]
     if missing:
