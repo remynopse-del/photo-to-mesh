@@ -25,6 +25,9 @@ dependencies = [
     "matplotlib",
     # <6: the GUI (and Hunyuan's pin) target Gradio 5.x; 6.x has breaking API changes.
     "gradio<6",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
 ]
 
 [dependency-groups]
