@@ -118,3 +118,43 @@ def test_failed_ply_write_leaves_no_partial_output(tmp_path, monkeypatch):
         fuse_recon_depth(manifest, output, stride=1)
     assert not output.exists()
     assert not list(tmp_path.glob("partial.ply.*.tmp"))
+
+
+def test_confidence_map_filters_low_confidence_depth_pixels(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    confidence_dir = manifest.parent / "confidence"
+    confidence_dir.mkdir()
+    confidence = np.array([[255, 32], [128, 0]], dtype=np.uint8)
+    Image.fromarray(confidence).save(confidence_dir / "confidence.png")
+    data["frames"][0]["depth_confidence_path"] = "confidence/confidence.png"
+    manifest.write_text(json.dumps(data))
+    report = fuse_recon_depth(
+        manifest, tmp_path / "confidence.ply", stride=1, min_confidence=128
+    )
+    assert report["output_point_count"] == 2
+    assert report["confidence_filtered_frame_count"] == 1
+    assert report["confidence_candidate_point_count"] == 3
+    assert report["confidence_accepted_point_count"] == 2
+
+
+def test_min_confidence_requires_confidence_map(tmp_path):
+    manifest = _job(tmp_path)
+    with pytest.raises(ValueError, match="no confidence map"):
+        fuse_recon_depth(
+            manifest, tmp_path / "no-confidence.ply", stride=1, min_confidence=1
+        )
+
+
+def test_rejects_confidence_shape_mismatch(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    confidence_dir = manifest.parent / "confidence"
+    confidence_dir.mkdir()
+    Image.fromarray(np.ones((1, 2), dtype=np.uint8) * 255).save(confidence_dir / "confidence.png")
+    data["frames"][0]["depth_confidence_path"] = "confidence/confidence.png"
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="match depth dimensions"):
+        fuse_recon_depth(
+            manifest, tmp_path / "bad-confidence.ply", stride=1, min_confidence=1
+        )
