@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -209,7 +210,16 @@ def fuse_recon_depth(
         raise ValueError("Fused point cloud contains non-finite coordinates")
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    _write_binary_ply(output, merged_points, merged_colors)
+    with tempfile.NamedTemporaryFile(
+        prefix=output.name + ".", suffix=".tmp", dir=output.parent, delete=False
+    ) as temporary:
+        temporary_output = Path(temporary.name)
+    try:
+        _write_binary_ply(temporary_output, merged_points, merged_colors)
+        temporary_output.replace(output)
+    except Exception:
+        temporary_output.unlink(missing_ok=True)
+        raise
     report = {
         "schema_version": 1,
         "backend": "3d-recon-arcore-depth-fusion",
@@ -234,9 +244,16 @@ def fuse_recon_depth(
             "Metric scale inherits ARCore's depth/pose calibration and must be checked against independent measurements.",
         ],
     }
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", prefix=report_path.name + ".",
+        suffix=".tmp", dir=report_path.parent, delete=False
+    ) as temporary_report:
+        temporary_report.write(json.dumps(report, indent=2) + "\n")
+        temporary_report_path = Path(temporary_report.name)
     try:
-        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        temporary_report_path.replace(report_path)
     except OSError:
+        temporary_report_path.unlink(missing_ok=True)
         output.unlink(missing_ok=True)
         raise
     return report
