@@ -538,9 +538,12 @@ STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data uvicorn backend.studio_ap
 STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data python -m backend.worker
 ```
 
-The worker supports COLMAP and VGGT sparse reconstruction plus a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint. All routes require at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video extraction, depth fusion, TripoSR/TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
+The worker supports COLMAP and VGGT sparse reconstruction, a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint, and a TripoSR single-image generative GLB route. All routes require at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video extraction, depth fusion, TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
 
 
 ## MapAnything direct multi-view adapter
 
 The worker offers a direct `mapanything` route using the existing `remynopse-del/map-anything` fork's `scripts/demo_colmap.py` interface. It runs the `facebook/map-anything-apache` checkpoint and requests both the COLMAP-format export and `dense_mesh.glb`. The adapter loads the GLB with Trimesh and checks that it contains finite, non-empty geometry before exposing a download. Configure `MAPANYTHING_REPO` and `MAPANYTHING_PYTHON` on the worker. This route does not require a prior COLMAP run; it is a separate feed-forward multi-view path. The generated GLB is a reconstruction result, not a fabrication-certified mesh: verify scale, occlusions, topology and thin features.
+
+
+For TripoSR, configure `TRIPOSR_REPO` and `TRIPOSR_PYTHON`; this route accepts one still photo and produces a plausible, normalized-space AI mesh. It is not metric and unseen surfaces are inferred, so use multi-view reconstruction for accurate dimensions.
