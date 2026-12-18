@@ -128,7 +128,7 @@ def main() -> None:
     if args.report:
         report_path = Path(args.report).expanduser()
         report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(rendered + "\\n", encoding="utf-8")
+        report_path.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
 
 
