@@ -147,7 +147,7 @@ def main() -> None:
     )
     rendered = json.dumps(report, indent=2)
     if args.output:
-        Path(args.output).expanduser().write_text(rendered + "\\n", encoding="utf-8")
+        Path(args.output).expanduser().write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
 
 
