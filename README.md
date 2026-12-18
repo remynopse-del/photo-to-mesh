@@ -522,3 +522,8 @@ A phone-friendly local GLB viewer is available at [web/preview](web/preview/) us
 ## Mobile 3D Studio UI
 
 A phone-first browser studio prototype is available at [web/studio](web/studio/). It provides an overview/library, capture-mode selection, local photo/video/ZIP selection and review cards, local project drafts, a touch-enabled local GLB workspace, and responsive desktop/mobile navigation. It is explicitly a UI prototype: reconstruction, uploads, GPU jobs and exports are not yet connected. See [docs/MOBILE_STUDIO_UI.md](docs/MOBILE_STUDIO_UI.md) for its API integration contract and smoke-test checklist.
+
+
+## Persistent mobile studio API
+
+A first FastAPI backend is available in [backend/studio_api.py](backend/studio_api.py). It persists projects and asset metadata, streams and hashes uploads to storage outside the web root, and exposes project/asset/job status endpoints. Reconstruction job records deliberately remain `blocked` until a real worker is registered; no GPU processing or progress is simulated. See [docs/STUDIO_API.md](docs/STUDIO_API.md) for local startup, API routes, security requirements, and worker integration boundaries.
