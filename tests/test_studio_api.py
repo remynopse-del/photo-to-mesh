@@ -46,3 +46,35 @@ def test_upload_rejects_fake_image_signature(monkeypatch, tmp_path):
             files={"file": ("fake.jpg", b"not-an-image", "image/jpeg")},
         )
     assert response.status_code == 415
+
+
+def test_mapanything_glb_artifact_download_is_gated_by_completion(monkeypatch, tmp_path):
+    monkeypatch.setattr("backend.studio_api.DATA_ROOT", tmp_path)
+    monkeypatch.setattr("backend.studio_api.DB_PATH", tmp_path / "studio.sqlite3")
+    monkeypatch.setattr("backend.studio_api.API_TOKEN", "")
+    monkeypatch.setenv("STUDIO_ALLOW_INSECURE", "1")
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "mapanything test"}).json()
+        pid = project["id"]
+        for name in ("a.jpg", "b.jpg"):
+            client.post(
+                f"/api/v1/projects/{pid}/assets",
+                files={"file": (name, b"\xff\xd8\xff\xe0fake-jpeg", "image/jpeg")},
+            )
+        job = client.post(
+            f"/api/v1/projects/{pid}/reconstruction-jobs",
+            json={"backend": "mapanything"},
+        ).json()
+        jid = job["id"]
+        path = tmp_path / "jobs" / jid / "mapanything" / "dense_mesh.glb"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"glTF")
+        pending = client.get(f"/api/v1/jobs/{jid}/artifacts/dense_mesh.glb")
+        assert pending.status_code == 409
+        with __import__("backend.studio_api", fromlist=["db"]).db() as conn:
+            conn.execute("UPDATE jobs SET status='completed' WHERE id=?", (jid,))
+            conn.commit()
+        response = client.get(f"/api/v1/jobs/{jid}/artifacts/dense_mesh.glb")
+        assert response.status_code == 200
+        assert response.content == b"glTF"
+        assert response.headers["content-type"].startswith("model/gltf-binary")
