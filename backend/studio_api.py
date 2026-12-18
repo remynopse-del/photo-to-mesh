@@ -31,7 +31,7 @@ ALLOWED_SUFFIXES = {
     ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov", ".m4v", ".zip",
     ".d16", ".c8", ".json", ".pb", ".bin",
 }
-ADAPTERS = {"colmap", "vggt", "mapanything", "triposr", "trellis2", "sam3d"}
+ADAPTERS = {"colmap", "vggt"}
 
 app = FastAPI(title="Form3D Studio API", version="0.1.0")
 
@@ -259,8 +259,8 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
     if count == 0:
         raise HTTPException(409, "Add reference assets before creating a reconstruction job.")
     job_id, created = uuid.uuid4().hex, now()
-    status = "blocked"
-    message = "No worker is registered. Configure a worker before processing; no reconstruction has started."
+    status = "queued"
+    message = "Queued for the COLMAP/VGGT worker. Processing has not started until a worker claims this job."
     with db() as conn:
         conn.execute(
             """INSERT INTO jobs(id,project_id,backend,status,options_json,message,created_at,updated_at)
@@ -280,4 +280,7 @@ def get_job(job_id: str) -> dict:
         raise HTTPException(404, "Job not found.")
     result = dict(row)
     result["options"] = json.loads(result.pop("options_json"))
+    result_file = DATA_ROOT / "jobs" / job_id / "result.json"
+    if result_file.is_file():
+        result["result"] = json.loads(result_file.read_text(encoding="utf-8"))
     return result
