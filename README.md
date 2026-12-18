@@ -527,3 +527,15 @@ A phone-first browser studio prototype is available at [web/studio](web/studio/)
 ## Persistent mobile studio API
 
 A first FastAPI backend is available in [backend/studio_api.py](backend/studio_api.py). It persists projects and asset metadata, streams and hashes uploads to storage outside the web root, and exposes project/asset/job status endpoints. Reconstruction job records deliberately remain `blocked` until a real worker is registered; no GPU processing or progress is simulated. See [docs/STUDIO_API.md](docs/STUDIO_API.md) for local startup, API routes, security requirements, and worker integration boundaries.
+
+
+## Mobile studio worker
+
+The API can now queue real still-image reconstruction jobs. Start the API and a separate worker against the same `STUDIO_DATA_ROOT`:
+
+```bash
+STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data uvicorn backend.studio_api:app --host 127.0.0.1 --port 8000
+STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data python -m backend.worker
+```
+
+The current worker runs the existing COLMAP or VGGT reconstruction orchestrator on projects with at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log, applies a process timeout and returns a sparse-scene result manifest. Install COLMAP on the worker or configure the VGGT checkout/environment separately. Video extraction, depth fusion, generative single-image routes, dense GLB generation, scale calibration and validated mesh export are not yet part of this worker path. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
