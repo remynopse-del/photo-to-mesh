@@ -452,3 +452,12 @@ Without a valid metre scale sidecar, the report remains review-required. A clean
 ## TripoSR worker adapter
 
 The optional TripoSR adapter invokes the official single-image CLI and exports GLB or OBJ from a separately installed GPU worker. See docs/TRIPOSR_ADAPTER.md. TripoSR is a generative single-view route; use multi-view geometry and measured calibration when dimensional accuracy matters.
+
+
+## ARCore SessionBundle depth import
+
+The `3d-recon` phone capture fork can be imported with `python src/import_recon_bundle.py --bundle data/captures/session --job-id room_001`. Its selected depth frames can be back-projected into a metre-coordinate PLY with `python src/fuse_recon_depth.py --manifest data/jobs/room_001/manifest.json --output data/jobs/room_001/depth_cloud.ply`. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md) and [depth-fusion guide](docs/ARCORE_DEPTH_FUSION.md). This produces a point cloud, not a mesh, and does not remove ARCore drift.
+
+## VideoIMUCapture sensor metadata
+
+The separate VideoIMUCapture fork records MP4 plus a protobuf3 stream of camera-frame and IMU samples. The vendored upstream schema is `proto/videoimu/recording.proto`. Compile it with grpcio-tools, then run `src/import_videoimu_metadata.py` to create a validated JSON audit of camera intrinsics, OIS/DVS state, exposure/focus metadata, IMU samples and timestamp-neighbour diagnostics. See [the adapter guide](docs/VIDEOIMU_METADATA_IMPORT.md). This does not invent camera poses or yet align protobuf frame numbers to sampled MP4 frames.
