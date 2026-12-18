@@ -39,6 +39,8 @@ def run_trellis2(
     if not isinstance(texture_size, int) or texture_size < 256:
         raise ValueError("texture_size must be an integer of at least 256")
 
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    sys.path.insert(0, str(repo))
     try:
         import torch
         from PIL import Image
@@ -52,8 +54,6 @@ def run_trellis2(
     if not torch.cuda.is_available():
         raise RuntimeError("TRELLIS.2 requires a CUDA-capable GPU worker.")
 
-    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-    sys.path.insert(0, str(repo))
     image = Image.open(image_file).convert("RGB")
     pipeline = Trellis2ImageTo3DPipeline.from_pretrained(model_id)
     pipeline.cuda()
