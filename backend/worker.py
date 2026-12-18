@@ -141,7 +141,7 @@ def _stage_images(project_id: str, job_id: str, *, min_images: int = 2,
             detail = (prepared.stderr or prepared.stdout or "")[-1200:]
             raise RuntimeError("Selected video/photo frames could not be promoted for reconstruction. " + detail)
         image_dir = prepare_output / "images"
-        selected = [p for p in image_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES]
+        selected = sorted(p for p in image_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
         if len(selected) < min_images:
             raise ValueError(f"Frame ingestion produced only {len(selected)} usable images; at least {min_images} are required.")
         return image_dir, len(selected)
