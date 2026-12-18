@@ -79,3 +79,28 @@ def test_mapanything_glb_artifact_download_is_gated_by_completion(monkeypatch, t
         assert response.status_code == 200
         assert response.content == b"glTF"
         assert response.headers["content-type"].startswith("model/gltf-binary")
+
+
+def test_triposr_accepts_one_photo_but_multiview_requires_two(monkeypatch, tmp_path):
+    monkeypatch.setattr("backend.studio_api.DATA_ROOT", tmp_path)
+    monkeypatch.setattr("backend.studio_api.DB_PATH", tmp_path / "studio.sqlite3")
+    monkeypatch.setattr("backend.studio_api.API_TOKEN", "")
+    monkeypatch.setenv("STUDIO_ALLOW_INSECURE", "1")
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "single image"}).json()
+        pid = project["id"]
+        client.post(
+            f"/api/v1/projects/{pid}/assets",
+            files={"file": ("front.jpg", b"\\xff\\xd8\\xff\\xe0fake-jpeg", "image/jpeg")},
+        )
+        triposr = client.post(
+            f"/api/v1/projects/{pid}/reconstruction-jobs",
+            json={"backend": "triposr"},
+        )
+        assert triposr.status_code == 202
+        assert triposr.json()["status"] == "queued"
+        mapanything = client.post(
+            f"/api/v1/projects/{pid}/reconstruction-jobs",
+            json={"backend": "mapanything"},
+        )
+        assert mapanything.status_code == 409
