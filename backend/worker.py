@@ -117,8 +117,14 @@ def _stage_images(project_id: str, job_id: str, *, min_images: int = 2,
         timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
         ingested = runner(ingest_command, check=False, timeout=timeout, capture_output=True,
                           text=True, cwd=Path(__file__).resolve().parents[1])
+        ingest_log = root / "ingestion.log"
+        ingest_log.write_text(
+            (ingested.stdout or "") + "\n" + (ingested.stderr or ""),
+            encoding="utf-8",
+        )
         if ingested.returncode != 0:
-            raise RuntimeError("Video frame ingestion failed; check FFmpeg availability and source media.")
+            detail = (ingested.stderr or ingested.stdout or "")[-1200:]
+            raise RuntimeError("Video frame ingestion failed; check FFmpeg availability and source media. " + detail)
         manifest = ingest_output / job_id / "manifest.json"
         if not manifest.is_file():
             raise RuntimeError("Video ingestion completed without writing its frame manifest.")
@@ -129,8 +135,11 @@ def _stage_images(project_id: str, job_id: str, *, min_images: int = 2,
         ]
         prepared = runner(prepare_command, check=False, timeout=timeout, capture_output=True,
                           text=True, cwd=Path(__file__).resolve().parents[1])
+        with ingest_log.open("a", encoding="utf-8") as log:
+            log.write("\n" + (prepared.stdout or "") + "\n" + (prepared.stderr or ""))
         if prepared.returncode != 0:
-            raise RuntimeError("Selected video/photo frames could not be promoted for reconstruction.")
+            detail = (prepared.stderr or prepared.stdout or "")[-1200:]
+            raise RuntimeError("Selected video/photo frames could not be promoted for reconstruction. " + detail)
         image_dir = prepare_output / "images"
         selected = [p for p in image_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES]
         if len(selected) < min_images:
@@ -225,6 +234,7 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
             "image_count": image_count, "scene_relative_path": scene_relative,
             "report_relative_path": f"jobs/{job_id}/mapanything/mapanything-report.json" if backend == "mapanything" else f"jobs/{job_id}/reconstruction-report.json",
             "log_relative_path": f"jobs/{job_id}/worker.log",
+            "ingestion_log_relative_path": f"jobs/{job_id}/ingestion.log" if (root / "ingestion.log").is_file() else None,
             "completed_at": now(),
             "note": "Dense MapAnything GLB; inspect geometry and validate dimensions before fabrication." if backend == "mapanything" else "Single-view TripoSR is generative, non-metric and infers unseen surfaces; validate carefully." if backend == "triposr" else "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
         }
