@@ -9,12 +9,17 @@ import src.run_nerfstudio_export as nerf
 def test_nerfstudio_export_builds_cli_and_audit(tmp_path, monkeypatch):
     config = tmp_path / "config.yml"
     config.write_text("pipeline: {}")
+    output = tmp_path / "out"
     calls = []
     monkeypatch.setattr(nerf.shutil, "which", lambda _: "/usr/bin/ns-export")
-    monkeypatch.setattr(nerf.subprocess, "run", lambda command, check: calls.append((command, check)) or (tmp_path / "out").mkdir(exist_ok=True))
-    output = tmp_path / "out"
-    output.mkdir()
-    (output / "tsdf_mesh.ply").write_text("mesh")
+
+    def fake_run(command, check):
+        calls.append((command, check))
+        destination = Path(command[command.index("--output-dir") + 1])
+        destination.mkdir(parents=True, exist_ok=True)
+        (destination / "tsdf_mesh.ply").write_text("mesh")
+
+    monkeypatch.setattr(nerf.subprocess, "run", fake_run)
     result = nerf.export_nerfstudio(config, output, method="tsdf")
     command, check = calls[0]
     assert command[1] == "tsdf"
