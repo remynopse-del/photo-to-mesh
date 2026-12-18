@@ -1,0 +1,29 @@
+# Metric point-cloud fusion from 3d-recon depth
+
+The forked 3d-recon Android client writes ARCore depth maps as 16-bit grayscale PNG, with each pixel storing millimetres. Its SessionBundle stores per-keyframe world-from-camera rotation/translation and intrinsics for the saved RGB image. The importer preserves those records; this worker now back-projects the depth pixels into the capture's world frame.
+
+## Run
+
+```bash
+python src/import_recon_bundle.py \
+  --bundle data/captures/bundle_<uuid> \
+  --job-id room_001 --output data/jobs
+
+python src/fuse_recon_depth.py \
+  --manifest data/jobs/room_001/manifest.json \
+  --output data/jobs/room_001/arcore_depth_cloud.ply \
+  --stride 2 --max-depth-m 8 --voxel-size-m 0.01
+```
+
+The output is a binary little-endian PLY point cloud in metres, plus a `.fusion.json` audit report. The intrinsics are scaled from the saved RGB resolution to the lower-resolution depth PNG before unprojection. The camera convention is right-handed, Y-up, camera-forward -Z; positive depth is therefore represented as negative camera Z and image-down is negative camera Y.
+
+## Quality and limitations
+
+- Only manifest frames marked selected and carrying a depth map are fused.
+- The importer marks the first relocalization frame and all later frames unselected because the current pipeline does not yet split world-frame segments.
+- Zero depth is invalid; samples beyond `--max-depth-m` are omitted.
+- `--stride` trades density for memory/time. `--voxel-size-m` averages points and colors in each voxel.
+- This is direct depth back-projection, not photogrammetric multi-view stereo. It does not correct ARCore drift, depth bias, rolling shutter, moving objects, or miscalibrated intrinsics.
+- No surface mesh is produced. Use the point cloud as geometry evidence and run independent measured-dimension checks before treating its dimensions as ground truth.
+
+The fusion stage is deliberately separate from COLMAP/VGGT. It consumes the phone's actual depth and pose records; the image-only backends do not automatically use these records as priors.
