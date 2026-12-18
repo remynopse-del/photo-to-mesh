@@ -52,6 +52,8 @@ def test_refuses_overwrite_and_bad_parameters(tmp_path):
     write_cloud(cloud, [[0, 0, 0], [1, 0, 0], [0, 1, 0]])
     with pytest.raises(ValueError, match="different"):
         align_point_clouds(cloud, cloud, tmp_path / "out.ply")
+    target = tmp_path / "target.ply"
+    write_cloud(target, [[0, 0, 0], [1, 0, 0], [0, 1, 0]])
     with pytest.raises(ValueError, match="max_correspondence_distance"):
-        align_point_clouds(cloud, cloud.with_name("missing.ply"), tmp_path / "out.ply",
+        align_point_clouds(cloud, target, tmp_path / "out.ply",
                            max_correspondence_distance=0)
