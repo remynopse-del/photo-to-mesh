@@ -461,3 +461,21 @@ The `3d-recon` phone capture fork can be imported with `python src/import_recon_
 ## VideoIMUCapture sensor metadata
 
 The separate VideoIMUCapture fork records MP4 plus a protobuf3 stream of camera-frame and IMU samples. The vendored upstream schema is `proto/videoimu/recording.proto`. Compile it with grpcio-tools, then run `src/import_videoimu_metadata.py` to create a validated JSON audit of camera intrinsics, OIS/DVS state, exposure/focus metadata, IMU samples and timestamp-neighbour diagnostics. See [the adapter guide](docs/VIDEOIMU_METADATA_IMPORT.md). This does not invent camera poses or yet align protobuf frame numbers to sampled MP4 frames.
+
+
+## Separate 3d-recon DA3 worker
+
+For the fork's newer depth-edge filtering, frame-aware voxel fusion and optional SAM segment alignment, run the separate worker checkout through `src/run_3drecon_cloud.py`. It converts the worker's packed XYZ/RGB output into a standard PLY and records the original worker metadata:
+
+```bash
+python src/run_3drecon_cloud.py \
+  --bundle /path/to/session_bundle \
+  --recon-repo /path/to/3d-recon \
+  --python /path/to/3d-recon/.venv/bin/python \
+  --output data/jobs/room_001/da3_cloud.ply \
+  --variant small --max-points 900000
+```
+
+Generate a SAM segment cache from the same capture in the 3d-recon checkout, then pass it with `--segments`. The adapter explicitly disables implicit cached-segment discovery when no path is supplied, preventing masks from an older scan from being applied accidentally. See [the worker guide](docs/3D_RECON_WORKER.md). The 3d-recon checkout is AGPL-3.0 and remains a separate runtime.
+
+ARCore relocalization now creates separate coordinate-segment IDs. Relocalizing and limited-tracking frames are not promoted by default; depth fusion refuses to mix multiple segments and accepts `--segment-id` to export each one separately. Separate exports still require validated registration before merging.
