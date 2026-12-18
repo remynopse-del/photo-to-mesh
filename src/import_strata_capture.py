@@ -167,6 +167,16 @@ def import_strata_capture(
             seen_indices.add(index)
             previous_index = index
             previous_timestamp = timestamp
+            tracking = record.get("tracking")
+            frame_segment = coordinate_segment
+            if version == 1:
+                tracking_active = tracking == "tracking"
+                if tracking_active and had_active_tracking and not previous_tracking_active:
+                    coordinate_segment += 1
+                frame_segment = coordinate_segment
+                if tracking_active:
+                    had_active_tracking = True
+                previous_tracking_active = tracking_active
             try:
                 image_bytes = reader.read(image_rel)
             except FileNotFoundError:
@@ -176,7 +186,7 @@ def import_strata_capture(
                 with Image.open(io.BytesIO(image_bytes)) as im:
                     image_width, image_height = im.size
                     im.verify()
-            except Exception as exc:
+            except Exception:
                 warnings.append(f"skipped_unreadable_image_frame_{index}")
                 continue
             intr = record.get("intrinsics")
@@ -205,19 +215,10 @@ def import_strata_capture(
                 orientation_matrix = _quaternion_matrix(orientation, f"Frame {index} orientation")
             pose_matrix = None
             translation = None
-            tracking = record.get("tracking")
             selected = sharpness >= min_sharpness
             reasons = []
-            frame_segment = coordinate_segment
             if version == 1:
-                tracking_active = tracking == "tracking"
-                if tracking_active and had_active_tracking and not previous_tracking_active:
-                    coordinate_segment += 1
-                frame_segment = coordinate_segment
-                if tracking_active:
-                    had_active_tracking = True
-                previous_tracking_active = tracking_active
-                if not tracking_active:
+                if tracking != "tracking":
                     selected = False
                     reasons.append("tracking_not_active")
                 pose = record.get("pose")
