@@ -518,3 +518,7 @@ ARCore raw-depth confidence is also preserved when a SessionBundle includes a pe
 ### Mobile GLB preview
 
 A phone-friendly local GLB viewer is available at [web/preview](web/preview/) using the forked Model Viewer component. It supports touch orbit/pan/zoom, reset, optional auto-rotation and full-screen. The GLB stays local in the browser; only the viewer component is loaded from Google's CDN. See [docs/MOBILE_PREVIEW.md](docs/MOBILE_PREVIEW.md).
+
+## Mobile 3D Studio UI
+
+A phone-first browser studio prototype is available at [web/studio](web/studio/). It provides an overview/library, capture-mode selection, local photo/video/ZIP selection and review cards, local project drafts, a touch-enabled local GLB workspace, and responsive desktop/mobile navigation. It is explicitly a UI prototype: reconstruction, uploads, GPU jobs and exports are not yet connected. See [docs/MOBILE_STUDIO_UI.md](docs/MOBILE_STUDIO_UI.md) for its API integration contract and smoke-test checklist.
