@@ -244,16 +244,18 @@ def fuse_recon_depth(
             "Metric scale inherits ARCore's depth/pose calibration and must be checked against independent measurements.",
         ],
     }
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", prefix=report_path.name + ".",
-        suffix=".tmp", dir=report_path.parent, delete=False
-    ) as temporary_report:
-        temporary_report.write(json.dumps(report, indent=2) + "\n")
-        temporary_report_path = Path(temporary_report.name)
+    temporary_report_path = None
     try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", prefix=report_path.name + ".",
+            suffix=".tmp", dir=report_path.parent, delete=False
+        ) as temporary_report:
+            temporary_report_path = Path(temporary_report.name)
+            temporary_report.write(json.dumps(report, indent=2) + "\n")
         temporary_report_path.replace(report_path)
     except OSError:
-        temporary_report_path.unlink(missing_ok=True)
+        if temporary_report_path is not None:
+            temporary_report_path.unlink(missing_ok=True)
         output.unlink(missing_ok=True)
         raise
     return report
