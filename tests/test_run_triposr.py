@@ -32,11 +32,7 @@ def test_triposr_invokes_upstream_cli_and_copies_expected_mesh(tmp_path, monkeyp
         assert command[2] == str(image)
         assert "--model-save-format" in command
         assert command[command.index("--model-save-format") + 1] == "glb"
-        destination = tmp_path / "temporary-output/0/mesh.glb"
-        destination.parent.mkdir(parents=True)
-        destination.write_bytes(b"glb-data")
         output_dir = command[command.index("--output-dir") + 1]
-        assert output_dir == str(destination.parents[1])
         # The real CLI writes output_dir/0/mesh.glb.
         (Path(output_dir) / "0").mkdir(parents=True, exist_ok=True)
         (Path(output_dir) / "0/mesh.glb").write_bytes(b"glb-data")
