@@ -28,7 +28,8 @@ def _inside(root: Path, relative: Any, label: str) -> Path:
     return path
 
 
-def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: float):
+def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: float,
+                min_confidence: int = 0):
     image_path = _inside(root, record.get("output_path"), f"Frame {index} image")
     depth_path = _inside(root, record.get("depth_path"), f"Frame {index} depth")
     metadata = record.get("sensor_metadata")
@@ -69,6 +70,19 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
     if depth.size == 0 or int(depth.max(initial=0)) > 65535:
         raise ValueError(f"Frame {index} depth PNG has invalid values")
     depth = depth.astype(np.uint16, copy=False)
+    confidence_path = record.get("depth_confidence_path")
+    confidence = None
+    if confidence_path is not None:
+        confidence_file = _inside(root, confidence_path, f"Frame {index} depth confidence")
+        with Image.open(confidence_file) as confidence_image:
+            confidence = np.asarray(confidence_image)
+        if confidence.ndim != 2 or confidence.shape != depth.shape:
+            raise ValueError(f"Frame {index} confidence image must be single-channel and match depth dimensions")
+        if not np.issubdtype(confidence.dtype, np.integer) or confidence.size == 0:
+            raise ValueError(f"Frame {index} confidence image must contain integer values")
+        if int(confidence.min()) < 0 or int(confidence.max()) > 255:
+            raise ValueError(f"Frame {index} confidence values must be in the 0..255 range")
+        confidence = confidence.astype(np.uint8, copy=False)
     with Image.open(image_path) as rgb_image:
         rgb = np.asarray(rgb_image.convert("RGB"))
 
@@ -84,6 +98,9 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
     v, u = np.mgrid[0:depth_h:stride, 0:depth_w:stride]
     z = depth[::stride, ::stride].astype(np.float64) / 1000.0
     valid = (z > 0.0) & (z <= max_depth_m)
+    if confidence is not None:
+        confidence_sampled = confidence[::stride, ::stride]
+        valid &= confidence_sampled >= min_confidence
     if not np.any(valid):
         return np.empty((0, 3), np.float32), np.empty((0, 3), np.uint8)
 
@@ -100,7 +117,9 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
     rgb_u = np.clip(np.rint(u_valid * image_w / depth_w), 0, image_w - 1).astype(np.int64)
     rgb_v = np.clip(np.rint(v_valid * image_h / depth_h), 0, image_h - 1).astype(np.int64)
     colors = rgb[rgb_v, rgb_u]
-    return world.astype(np.float32), colors.astype(np.uint8)
+    return world.astype(np.float32), colors.astype(np.uint8), int(np.count_nonzero(valid)), (
+        int(np.count_nonzero((z > 0.0) & (z <= max_depth_m))) if confidence is not None else None
+    )
 
 
 def _voxel_average(points: np.ndarray, colors: np.ndarray, voxel_size: float):
@@ -148,6 +167,7 @@ def fuse_recon_depth(
     max_depth_m: float = 8.0,
     voxel_size_m: float = 0.0,
     coordinate_segment: int | None = None,
+    min_confidence: int = 0,
 ) -> dict:
     """Back-project one coordinate-consistent ARCore segment into metres."""
     manifest_file = Path(manifest_path).expanduser().resolve()
@@ -165,6 +185,8 @@ def fuse_recon_depth(
         raise ValueError("max_depth_m must be positive and finite")
     if not math.isfinite(voxel_size_m) or voxel_size_m < 0:
         raise ValueError("voxel_size_m must be non-negative and finite")
+    if not isinstance(min_confidence, int) or isinstance(min_confidence, bool) or not 0 <= min_confidence <= 255:
+        raise ValueError("min_confidence must be an integer from 0 to 255")
 
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
     records = manifest.get("frames") if isinstance(manifest, dict) else None
@@ -195,12 +217,16 @@ def fuse_recon_depth(
         record_segment = (record.get("sensor_metadata") or {}).get("coordinate_segment", 0)
         if record_segment != coordinate_segment or not record.get("depth_path"):
             continue
-        points, frame_colors = _load_frame(root, record, index, stride, max_depth_m)
+        points, frame_colors, accepted_count, candidate_count = _load_frame(
+            root, record, index, stride, max_depth_m, min_confidence
+        )
         if len(points):
             clouds.append(points)
             colors.append(frame_colors)
             used.append({"manifest_index": index, "timestamp_ns": record.get("timestamp_ns"),
-                         "point_count": int(len(points))})
+                         "point_count": int(len(points)),
+                         "confidence_candidate_count": candidate_count,
+                         "confidence_accepted_count": accepted_count})
     if not clouds:
         raise ValueError("No selected frames contained usable depth samples and sensor metadata")
     merged_points = np.concatenate(clouds, axis=0)
@@ -235,6 +261,14 @@ def fuse_recon_depth(
         "stride": stride,
         "max_depth_m": max_depth_m,
         "voxel_size_m": voxel_size_m,
+        "min_confidence": min_confidence,
+        "confidence_filtered_frame_count": sum(
+            item["confidence_candidate_count"] is not None for item in used
+        ),
+        "confidence_candidate_point_count": sum(
+            item["confidence_candidate_count"] or 0 for item in used
+        ),
+        "confidence_accepted_point_count": sum(item["point_count"] for item in used),
         "bounds_metres": [merged_points.min(axis=0).tolist(), merged_points.max(axis=0).tolist()],
         "limitations": [
             "Uses device ARCore depth and supplied camera poses; it does not correct pose drift or depth bias.",
@@ -270,11 +304,13 @@ def main() -> None:
     parser.add_argument("--voxel-size-m", type=float, default=0.0)
     parser.add_argument("--segment-id", type=int, default=None,
                         help="coordinate segment to fuse when the bundle has relocalized")
+    parser.add_argument("--min-confidence", type=int, default=0,
+                        help="minimum ARCore raw-depth confidence value (0..255); requires confidence maps")
     args = parser.parse_args()
     print(json.dumps(fuse_recon_depth(
         args.manifest, args.output, stride=args.stride,
         max_depth_m=args.max_depth_m, voxel_size_m=args.voxel_size_m,
-        coordinate_segment=args.segment_id,
+        coordinate_segment=args.segment_id, min_confidence=args.min_confidence,
     ), indent=2))
 
 
