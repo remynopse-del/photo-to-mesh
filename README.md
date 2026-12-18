@@ -388,3 +388,8 @@ bounds, surface area, and valid volume. Open surfaces are allowed by default;
 pass `--require-watertight` for outputs that must be closed solids. See
 [`docs/MESH_QUALITY.md`](docs/MESH_QUALITY.md). This is an integrity screen,
 not proof of dimensional or shape accuracy.
+
+
+## Point-cloud alignment
+
+Use `python src/pointcloud_alignment.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to refine a roughly aligned source scan against a target with Open3D ICP. The tool records the rigid transform, overlap fitness and inlier RMSE in an audit sidecar. It does not estimate scale; calibrate separately. See [`docs/POINTCLOUD_ALIGNMENT.md`](docs/POINTCLOUD_ALIGNMENT.md).
