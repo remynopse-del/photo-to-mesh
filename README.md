@@ -139,6 +139,28 @@ right size (it imports 100× too big). That's why the GLB unit is not a choice:
 > upright (height along Y) and can be mislabeled if it was photographed lying down —
 > the *scaling itself* (via `tallest`) is unaffected.
 
+## Mobile Reference Studio development workflow
+
+The `studio/mobile-reference-workflow` branch adds a safe, separate ingestion and reconstruction handoff path without changing the existing GUI or legacy `run_pipeline.sh` behavior.
+
+- [Mobile Studio architecture and roadmap](docs/MOBILE_STUDIO_PLAN.md)
+- [Multi-video ingestion, manifest review, and reconstruction handoff](docs/REFERENCE_INGESTION.md)
+- `src/reference_ingest.py` — isolate multiple video clips into a job folder and create a traceable frame manifest.
+- `src/prepare_reconstruction.py` — explicitly promote reviewed frames into a reconstruction input folder.
+- `src/run_colmap.py` — optional classical COLMAP baseline on a separately provisioned worker.
+
+Example:
+
+```bash
+python src/reference_ingest.py front.mp4 back.mp4 --job-id object_001
+python src/prepare_reconstruction.py data/jobs/object_001/manifest.json --all-selected
+python src/pose_vggt.py \
+  --images data/jobs/object_001/reconstruction_input/images \
+  --scene data/jobs/object_001/scene
+```
+
+This is a worker-side developer workflow, not yet an Android app or hosted service. The phone UI, photo-folder ingestion, persistent job queue, and automatic reconstruction router remain future work.
+
 ## CLI (no GUI)
 
 ```bash
