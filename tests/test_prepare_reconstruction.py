@@ -74,13 +74,14 @@ def test_preserves_sensor_metadata_and_validates_depth_path(tmp_path):
     depth.write_bytes(b"depth")
     data["frames"][0]["depth_path"] = "frames/depth.png"
     data["frames"][0]["timestamp_ns"] = 123456789
-    data["frames"][0]["sensor_metadata"] = {"intrinsics": {"fx": 500}}
+    data["frames"][0]["sensor_metadata"] = {"intrinsics": {"fx": 500}, "coordinate_segment": 2}
     manifest.write_text(json.dumps(data))
     result = prepare_reconstruction(manifest, all_selected=True)
     first = result["images"][0]
     assert first["depth_file"] == "frames/depth.png"
     assert first["timestamp_ns"] == 123456789
     assert first["sensor_metadata"]["intrinsics"]["fx"] == 500
+    assert first["coordinate_segment"] == 2
 
 
 def test_blocks_depth_path_traversal(tmp_path):
