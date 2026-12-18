@@ -343,3 +343,7 @@ sides and important details manually; no metadata-only check can prove full
 viewpoint coverage or reveal occluded surfaces. See
 [`docs/REFERENCE_INGESTION.md`](docs/REFERENCE_INGESTION.md) and
 [`docs/REFERENCE_QUALITY.md`](docs/REFERENCE_QUALITY.md).
+
+
+Backend selection and model-specific limitations are documented in
+[`docs/RECONSTRUCTION_BACKEND_MATRIX.md`](docs/RECONSTRUCTION_BACKEND_MATRIX.md).
