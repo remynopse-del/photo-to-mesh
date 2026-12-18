@@ -112,7 +112,7 @@ Do not vendor model weights into this repository. Each codebase and checkpoint k
 
 ## Progress update — ingestion and reconstruction handoff added
 
-A separate `src/reference_ingest.py` utility accepts multiple video paths in one job. It creates an isolated job directory, samples each clip independently, selects the sharpest frame per temporal window, applies optional sharpness and perceptual-duplicate filtering, and writes a JSON manifest with source names, estimated timestamps, frame indices, sharpness, hashes, selection decisions, and output paths.
+A separate `src/reference_ingest.py` utility accepts multiple video paths and still photos in one job. It creates an isolated job directory, samples each clip independently, selects the sharpest frame per temporal window, applies optional sharpness and perceptual-duplicate filtering, and writes a JSON manifest with source names, estimated timestamps, frame indices, sharpness, hashes, selection decisions, and output paths.
 
 A separate `src/prepare_reconstruction.py` utility now acts as an explicit review gate: it promotes only accepted frames (all accepted or a user-selected manifest index list) into an isolated `reconstruction_input/images` folder and blocks path traversal or overwriting existing outputs. The existing `src/pose_vggt.py` can consume that folder directly. An optional `src/run_colmap.py` wrapper provides a classical COLMAP comparison route on a separately provisioned worker. Tests cover ingestion, promotion safety, and COLMAP CLI argument construction. See [REFERENCE_INGESTION.md](REFERENCE_INGESTION.md) for usage.
 
@@ -121,6 +121,6 @@ The handoff is file-level, not a complete automated workflow: no visual Android 
 ## Immediate next coding targets
 
 1. Validate the new ingestion utility in GitHub Actions and with real sample clips.
-2. Add photos as first-class inputs alongside video and improve timestamp extraction using per-frame media timestamps.
+2. Improve timestamp extraction using per-frame media timestamps and preserve photo EXIF capture times where available.
 3. Add a visual phone review interface for the manifest and frame selection.
 4. Add a backend router to run VGGT/Open3D, optional COLMAP, or generative Hunyuan3D/TRELLIS.2 and keep result types clearly labeled.
