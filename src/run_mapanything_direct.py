@@ -4,9 +4,35 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import numpy as np
+import trimesh
 from datetime import datetime, timezone
 from pathlib import Path
 
+
+def inspect_glb(path: Path) -> dict:
+    """Load the exported GLB and reject empty or non-finite geometry."""
+    scene = trimesh.load(path, force="scene", process=False)
+    geometries = list(scene.geometry.values())
+    if not geometries:
+        raise RuntimeError("MapAnything GLB contains no geometry.")
+    vertex_count = 0
+    face_count = 0
+    for geometry in geometries:
+        vertices = np.asarray(getattr(geometry, "vertices", []))
+        if vertices.size == 0 or vertices.ndim != 2 or vertices.shape[1] != 3:
+            raise RuntimeError("MapAnything GLB contains an empty or invalid geometry primitive.")
+        if not np.isfinite(vertices).all():
+            raise RuntimeError("MapAnything GLB contains non-finite vertex coordinates.")
+        vertex_count += len(vertices)
+        faces = np.asarray(getattr(geometry, "faces", []))
+        if faces.size:
+            if faces.ndim != 2 or faces.shape[1] != 3:
+                raise RuntimeError("MapAnything GLB contains a non-triangular face array.")
+            face_count += len(faces)
+    if vertex_count == 0:
+        raise RuntimeError("MapAnything GLB contains no vertices.")
+    return {"geometry_count": len(geometries), "vertex_count": vertex_count, "triangle_count": face_count}
 
 def run_mapanything_direct(images_dir, output_dir, repository, *, python_executable="python", timeout_seconds=21600):
     images = Path(images_dir).expanduser().resolve()
