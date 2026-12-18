@@ -80,3 +80,8 @@ compares measured and advertised rates, summarizes Android accuracy flags
 and raw gyro/accelerometer vectors, and calculates non-overlapping Allan
 deviation only for sufficiently uniform, gap-free samples. Output retains raw
 sensor units. It is explicitly not an IMU preintegrator or pose estimator.
+
+
+### ARCore Raw Depth confidence
+
+The 3d-recon SessionBundle importer now preserves optional per-keyframe raw-depth confidence PNGs. The depth fusion worker validates the 8-bit confidence image against depth dimensions and can filter points with `--min-confidence`; positive thresholds require confidence data for every selected depth frame. This is an optional data path and is not assumed present in every existing bundle.
