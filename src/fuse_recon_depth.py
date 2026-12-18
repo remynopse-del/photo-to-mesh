@@ -72,6 +72,8 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
     depth = depth.astype(np.uint16, copy=False)
     confidence_path = record.get("depth_confidence_path")
     confidence = None
+    if min_confidence > 0 and confidence_path is None:
+        raise ValueError(f"Frame {index} has no confidence map; cannot apply --min-confidence")
     if confidence_path is not None:
         confidence_file = _inside(root, confidence_path, f"Frame {index} depth confidence")
         with Image.open(confidence_file) as confidence_image:
@@ -102,7 +104,9 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
         confidence_sampled = confidence[::stride, ::stride]
         valid &= confidence_sampled >= min_confidence
     if not np.any(valid):
-        return np.empty((0, 3), np.float32), np.empty((0, 3), np.uint8)
+        return (np.empty((0, 3), np.float32), np.empty((0, 3), np.uint8),
+                0, int(np.count_nonzero((z > 0.0) & (z <= max_depth_m)))
+                if confidence is not None else None)
 
     u_valid = u[valid].astype(np.float64)
     v_valid = v[valid].astype(np.float64)
