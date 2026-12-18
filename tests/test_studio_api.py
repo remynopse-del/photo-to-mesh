@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.studio_api import app, DATA_ROOT
+from backend.studio_api import app
 
 
 def test_health():
