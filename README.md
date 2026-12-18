@@ -531,14 +531,14 @@ A first FastAPI backend is available in [backend/studio_api.py](backend/studio_a
 
 ## Mobile studio worker
 
-The API can now queue real still-image reconstruction jobs. Start the API and a separate worker against the same `STUDIO_DATA_ROOT`:
+The API can now queue still-photo and video-based reconstruction jobs. Start the API and a separate worker against the same `STUDIO_DATA_ROOT`:
 
 ```bash
 STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data uvicorn backend.studio_api:app --host 127.0.0.1 --port 8000
 STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data python -m backend.worker
 ```
 
-The worker supports COLMAP and VGGT sparse reconstruction, a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint, and a TripoSR single-image generative GLB route. All routes require at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video extraction, depth fusion, TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
+The worker supports COLMAP and VGGT sparse reconstruction, a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint, and a TripoSR single-image generative GLB route. COLMAP/VGGT/MapAnything accept at least two supported still photos or one video clip; TripoSR accepts one still photo. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video uploads are sampled with the existing FFmpeg ingestion pipeline and promoted through its manifest; depth fusion, TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Install FFmpeg/ffprobe on the worker for video projects. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
 
 
 ## MapAnything direct multi-view adapter
