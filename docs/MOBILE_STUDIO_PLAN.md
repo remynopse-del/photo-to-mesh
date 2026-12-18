@@ -135,3 +135,23 @@ A separate `src/run_3drecon_cloud.py` adapter now executes the user's 3d-recon c
 VideoIMUCapture now has a protobuf schema and metadata audit adapter, but its frame-number-to-decoded-MP4 association and calibrated inertial pose integration remain unfinished.
 
 Tests have been added for segment boundaries, limited tracking, cross-segment fusion rejection, DA3 worker conversion, and stale segment-cache rejection. They have not yet been executed in this environment.
+
+
+## Progress update — VideoIMUCapture frame association
+
+Inspected the upstream VideoIMUCapture Android writer and calibration converter.
+The encoder records a monotonically increasing output-frame counter with each
+MP4 presentation timestamp; the protobuf writer joins that timestamp to
+Camera2 frame metadata within 10 microseconds and stores the same counter as
+frame_number. The upstream converter then uses decoded MP4 ordinal frame index
+to match frame_number. Based on that direct implementation evidence, added
+src/associate_videoimu_frames.py: it maps frame_number to decoded frame index,
+checks monotonic MP4 PTS, estimates a constant clock-origin offset, measures
+timing residuals, and reports decoded frames lacking metadata. It refuses
+invalid or out-of-range indices and does not interpolate missing metadata.
+
+The paired MP4 must be the original, untrimmed recording. This association
+does not integrate IMU into poses or estimate camera/IMU extrinsics. New unit
+tests cover the mapping, timestamp drift, missing PTS, and invalid indices;
+they have not yet been executed. GitHub Actions still reports no workflow run
+for the latest commit, so no CI pass is claimed.
