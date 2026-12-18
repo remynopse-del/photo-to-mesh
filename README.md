@@ -479,3 +479,17 @@ python src/run_3drecon_cloud.py \
 Generate a SAM segment cache from the same capture in the 3d-recon checkout, then pass it with `--segments`. The adapter explicitly disables implicit cached-segment discovery when no path is supplied, preventing masks from an older scan from being applied accidentally. See [the worker guide](docs/3D_RECON_WORKER.md). The 3d-recon checkout is AGPL-3.0 and remains a separate runtime.
 
 ARCore relocalization now creates separate coordinate-segment IDs. Relocalizing and limited-tracking frames are not promoted by default; depth fusion refuses to mix multiple segments and accepts `--segment-id` to export each one separately. Separate exports still require validated registration before merging.
+
+
+### VideoIMUCapture synchronized video metadata
+
+The forked VideoIMUCapture writer has now been inspected: it associates Camera2
+metadata to encoded MP4 samples using the encoder output-frame counter and a
+10-microsecond timestamp join. The new
+[src/associate_videoimu_frames.py](src/associate_videoimu_frames.py) adapter
+uses that verified frame counter to map metadata to decoded frames, then
+checks MP4 presentation-timestamp consistency after estimating a constant
+clock-origin offset. It refuses invalid indices and reports frames without
+metadata. See [the frame-association guide](docs/VIDEOIMU_FRAME_ASSOCIATION.md).
+This requires the original, untrimmed paired MP4 and ffprobe; it does not
+integrate IMU samples into camera poses.
