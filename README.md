@@ -393,3 +393,8 @@ not proof of dimensional or shape accuracy.
 ## Point-cloud alignment
 
 Use `python src/pointcloud_alignment.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to refine a roughly aligned source scan against a target with Open3D ICP. The tool records the rigid transform, overlap fitness and inlier RMSE in an audit sidecar. It does not estimate scale; calibrate separately. See [`docs/POINTCLOUD_ALIGNMENT.md`](docs/POINTCLOUD_ALIGNMENT.md).
+
+
+## Multiway scan registration
+
+When multiple overlapping scans have pairwise source-to-target transforms, combine them with `python src/multiway_registration.py --manifest data/jobs/scan/posegraph.json --output data/jobs/scan/merged.ply`. The Open3D pose-graph optimizer refines all scan poses together, handles uncertain loop-closure edges, and writes a merged voxel-downsampled cloud plus a JSON audit. It requires a connected graph of supplied pairwise transforms; it does not discover matches or correct scale. See [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
