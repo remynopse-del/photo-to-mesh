@@ -62,3 +62,9 @@ def test_reconstruction_ui_offers_mapanything():
     source = Path("web/studio/index.html").read_text(encoding="utf-8")
     assert 'value="mapanything"' in source
     assert "MapAnything" in source
+
+
+def test_reconstruction_ui_offers_triposr_single_view_option():
+    source = Path("web/studio/index.html").read_text(encoding="utf-8")
+    assert 'value="triposr"' in source
+    assert "TripoSR" in source
