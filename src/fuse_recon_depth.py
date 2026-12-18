@@ -146,8 +146,9 @@ def fuse_recon_depth(
     stride: int = 2,
     max_depth_m: float = 8.0,
     voxel_size_m: float = 0.0,
+    coordinate_segment: int | None = None,
 ) -> dict:
-    """Back-project aligned depth PNGs through calibrated camera poses into metres."""
+    """Back-project one coordinate-consistent ARCore segment into metres."""
     manifest_file = Path(manifest_path).expanduser().resolve()
     output = Path(output_path).expanduser().resolve()
     if not manifest_file.is_file():
@@ -169,11 +170,29 @@ def fuse_recon_depth(
     if not isinstance(records, list):
         raise ValueError("Manifest must contain a frames array")
     root = manifest_file.parent.resolve()
+    selected_records = [
+        record for record in records
+        if isinstance(record, dict) and record.get("selected") is True and record.get("depth_path")
+    ]
+    available_segments = {
+        (record.get("sensor_metadata") or {}).get("coordinate_segment", 0)
+        for record in selected_records
+    }
+    if coordinate_segment is None and len(available_segments) > 1:
+        raise ValueError(
+            "Selected depth frames span multiple ARCore coordinate segments; "
+            "rerun once per segment with --segment-id."
+        )
+    if coordinate_segment is not None and coordinate_segment not in available_segments:
+        raise ValueError(f"No selected depth frames found for coordinate segment {coordinate_segment}")
+    if coordinate_segment is None:
+        coordinate_segment = next(iter(available_segments), 0)
     clouds, colors, used = [], [], []
     for index, record in enumerate(records):
         if not isinstance(record, dict) or record.get("selected") is not True:
             continue
-        if not record.get("depth_path"):
+        record_segment = (record.get("sensor_metadata") or {}).get("coordinate_segment", 0)
+        if record_segment != coordinate_segment or not record.get("depth_path"):
             continue
         points, frame_colors = _load_frame(root, record, index, stride, max_depth_m)
         if len(points):
@@ -197,6 +216,7 @@ def fuse_recon_depth(
         "input_manifest": str(manifest_file),
         "output": str(output),
         "coordinate_frame": manifest.get("coordinate_frame"),
+        "coordinate_segment": coordinate_segment,
         "coordinate_unit": "m",
         "input_frame_count": len(used),
         "input_frames": used,
@@ -229,10 +249,13 @@ def main() -> None:
     parser.add_argument("--stride", type=int, default=2)
     parser.add_argument("--max-depth-m", type=float, default=8.0)
     parser.add_argument("--voxel-size-m", type=float, default=0.0)
+    parser.add_argument("--segment-id", type=int, default=None,
+                        help="coordinate segment to fuse when the bundle has relocalized")
     args = parser.parse_args()
     print(json.dumps(fuse_recon_depth(
         args.manifest, args.output, stride=args.stride,
         max_depth_m=args.max_depth_m, voxel_size_m=args.voxel_size_m,
+        coordinate_segment=args.segment_id,
     ), indent=2))
 
 
