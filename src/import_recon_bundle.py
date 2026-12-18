@@ -96,6 +96,8 @@ def import_recon_bundle(
     if not isinstance(bundle, dict) or bundle.get("schema_version") != 1:
         raise ValueError("Unsupported or missing 3d-recon SessionBundle schema_version (expected 1)")
     frame = bundle.get("frame") or {}
+    if not isinstance(frame, dict):
+        raise ValueError("SessionBundle frame metadata must be an object")
     if (frame.get("handedness") != "right" or frame.get("up_axis") != "y_up"
             or frame.get("camera_forward") != "-z"):
         raise ValueError("Unsupported coordinate frame; expected right-handed, Y-up, camera forward -Z")
@@ -132,7 +134,7 @@ def import_recon_bundle(
         if image_path in seen_paths:
             raise ValueError(f"Keyframe {index} reuses an image path")
         timestamp_ns = record.get("timestamp_ns")
-        if not isinstance(timestamp_ns, int) or isinstance(timestamp_ns, bool) or timestamp_ns <= previous_timestamp:
+        if not isinstance(timestamp_ns, int) or isinstance(timestamp_ns, bool) or timestamp_ns <= 0 or timestamp_ns <= previous_timestamp:
             raise ValueError(f"Keyframe {index} timestamps must be positive and strictly increasing")
         previous_timestamp = timestamp_ns
         pose = _validate_pose(record.get("pose"), index)
