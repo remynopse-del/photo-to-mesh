@@ -224,13 +224,13 @@ def fuse_recon_depth(
         points, frame_colors, accepted_count, candidate_count = _load_frame(
             root, record, index, stride, max_depth_m, min_confidence
         )
+        used.append({"manifest_index": index, "timestamp_ns": record.get("timestamp_ns"),
+                     "point_count": int(len(points)),
+                     "confidence_candidate_count": candidate_count,
+                     "confidence_accepted_count": accepted_count})
         if len(points):
             clouds.append(points)
             colors.append(frame_colors)
-            used.append({"manifest_index": index, "timestamp_ns": record.get("timestamp_ns"),
-                         "point_count": int(len(points)),
-                         "confidence_candidate_count": candidate_count,
-                         "confidence_accepted_count": accepted_count})
     if not clouds:
         raise ValueError("No selected frames contained usable depth samples and sensor metadata")
     merged_points = np.concatenate(clouds, axis=0)
