@@ -21,7 +21,7 @@ from typing import Callable
 
 from backend import studio_api as store
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 SUPPORTED_BACKENDS = {"colmap", "vggt", "mapanything"}
 
 
