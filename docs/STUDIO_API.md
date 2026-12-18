@@ -25,6 +25,7 @@ Tokenless mode is intentionally restricted by configuration to an explicit devel
 - `GET /api/v1/projects/{id}/assets/{asset_id}/download` — authorized asset download.
 - `POST /api/v1/projects/{id}/reconstruction-jobs` — create a worker-gated job record.
 - `GET /api/v1/jobs/{id}` — inspect job status.
+- `GET /api/v1/jobs/{id}/artifacts/dense_mesh.glb` — authenticated MapAnything GLB download after the job completes.
 
 The current backend persists projects, assets and job records in SQLite. Asset bytes are stored outside the web root under `STUDIO_DATA_ROOT`. Filenames on disk are generated UUIDs; the original filename is metadata only. Uploads are streamed in 1 MiB chunks, SHA-256 hashed, size limited (512 MiB default), extension allowlisted, and checked against basic file signatures for JPEG/PNG/WebP/MP4/MOV/ZIP. Sensor sidecar extensions are accepted as opaque metadata and must be parsed by the relevant importer before use.
 
