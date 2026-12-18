@@ -175,3 +175,7 @@ Optional SessionBundle depth-confidence images are now imported alongside depth 
 ## Progress update — export packaging
 
 Added a conservative GLB optimization wrapper around the forked glTF-Transform CLI. It preserves measured geometry and scene hierarchy by disabling the CLI's default simplification and other geometry/structure transformations, validates a temporary GLB before atomic publication, and makes lossy WebP compression opt-in.
+
+## Progress update — Strata:3D capture interoperability
+
+Added a direct importer for Strata capture folder and ZIP exports, supporting both v1 ARCore and v2 CameraX formats. V1 raw little-endian depth and confidence payloads are converted into the existing depth fusion inputs, with pose and tracking metadata preserved. V2 preserves photo orientation and intrinsics but does not manufacture world poses. Tracking interruptions split v1 coordinate segments.
