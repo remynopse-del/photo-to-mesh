@@ -80,10 +80,8 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
             confidence = np.asarray(confidence_image)
         if confidence.ndim != 2 or confidence.shape != depth.shape:
             raise ValueError(f"Frame {index} confidence image must be single-channel and match depth dimensions")
-        if not np.issubdtype(confidence.dtype, np.integer) or confidence.size == 0:
-            raise ValueError(f"Frame {index} confidence image must contain integer values")
-        if int(confidence.min()) < 0 or int(confidence.max()) > 255:
-            raise ValueError(f"Frame {index} confidence values must be in the 0..255 range")
+        if confidence.dtype != np.uint8 or confidence.size == 0:
+            raise ValueError(f"Frame {index} confidence image must be 8-bit grayscale")
         confidence = confidence.astype(np.uint8, copy=False)
     with Image.open(image_path) as rgb_image:
         rgb = np.asarray(rgb_image.convert("RGB"))
