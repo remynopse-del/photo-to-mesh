@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from backend.studio_api import app
+from backend import studio_api
 
 
 def test_health():
@@ -71,7 +72,7 @@ def test_mapanything_glb_artifact_download_is_gated_by_completion(monkeypatch, t
         path.write_bytes(b"glTF")
         pending = client.get(f"/api/v1/jobs/{jid}/artifacts/dense_mesh.glb")
         assert pending.status_code == 409
-        with __import__("backend.studio_api", fromlist=["db"]).db() as conn:
+        with studio_api.db() as conn:
             conn.execute("UPDATE jobs SET status='completed' WHERE id=?", (jid,))
             conn.commit()
         response = client.get(f"/api/v1/jobs/{jid}/artifacts/dense_mesh.glb")
