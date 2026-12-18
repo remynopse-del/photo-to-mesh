@@ -13,6 +13,12 @@ python src/fuse_recon_depth.py \
   --manifest data/jobs/room_001/manifest.json \
   --output data/jobs/room_001/arcore_depth_cloud.ply \
   --stride 2 --max-depth-m 8 --voxel-size-m 0.01
+
+# If the capture relocalized, export each coordinate segment separately:
+python src/fuse_recon_depth.py \
+  --manifest data/jobs/room_001/manifest.json \
+  --output data/jobs/room_001/arcore_segment_1.ply \
+  --segment-id 1
 ```
 
 The output is a binary little-endian PLY point cloud in metres, plus a `.fusion.json` audit report. The intrinsics are scaled from the saved RGB resolution to the lower-resolution depth PNG before unprojection. The camera convention is right-handed, Y-up, camera-forward -Z; positive depth is therefore represented as negative camera Z and image-down is negative camera Y.
