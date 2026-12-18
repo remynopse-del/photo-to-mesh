@@ -121,3 +121,25 @@ def test_refuses_nonempty_job_folder(tmp_path):
     with pytest.raises(FileExistsError):
         import_recon_bundle(source, target)
     assert (target / "keep.txt").read_text() == "keep"
+
+
+def test_imports_optional_depth_confidence_map(tmp_path):
+    source = _bundle(tmp_path)
+    (source / "depth/confidence_0000.png").write_bytes(b"confidence")
+    data = json.loads((source / "bundle.json").read_text())
+    data["keyframes"][0]["depth_confidence"] = "depth/confidence_0000.png"
+    (source / "bundle.json").write_text(json.dumps(data))
+    result = import_recon_bundle(source, tmp_path / "job-confidence")
+    frame = result["frames"][0]
+    assert frame["depth_confidence_path"] == "confidence/confidence_00000.png"
+    assert (tmp_path / "job-confidence/confidence/confidence_00000.png").read_bytes() == b"confidence"
+
+
+def test_rejects_confidence_without_depth(tmp_path):
+    source = _bundle(tmp_path)
+    (source / "depth/confidence_0001.png").write_bytes(b"confidence")
+    data = json.loads((source / "bundle.json").read_text())
+    data["keyframes"][1]["depth_confidence"] = "depth/confidence_0001.png"
+    (source / "bundle.json").write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="without a depth map"):
+        import_recon_bundle(source, tmp_path / "job-bad-confidence")
