@@ -115,7 +115,7 @@ def main() -> None:
         output.parent.mkdir(parents=True, exist_ok=True)
         if output.exists():
             parser.error(f"Refusing to overwrite report: {output}")
-        output.write_text(rendered + "\\n", encoding="utf-8")
+        output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
 
 
