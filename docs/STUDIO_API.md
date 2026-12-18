@@ -32,9 +32,9 @@ ZIP bundles are stored but **not extracted by the API**. Pass them to a sandboxe
 
 ## Job semantics (important)
 
-At present, a job record is created with `status=blocked` and a precise message if no worker is registered. No subprocess is started and no progress is fabricated. This is deliberate. A future worker service must claim jobs atomically, validate the project manifest, use a fixed adapter allowlist, write to a per-job output directory, record logs and provenance, and transition through explicit states (queued, running, failed, completed, cancelled). Heavy workers must run separately from the API process.
+The API now creates `queued` jobs for the supported COLMAP and VGGT worker. Run the worker separately with `python -m backend.worker` (continuous polling) or `python -m backend.worker --once`. It atomically claims one queued job using a SQLite immediate transaction, stages uploaded photos in an isolated per-job directory, invokes the existing reconstruction orchestrator with a fixed argument list (never a user-provided shell command), applies a timeout, captures a worker log, and marks the job completed only when the orchestrator writes a valid completion report. Failures become `failed` with a concise error. The job detail endpoint includes a result manifest after success. The result is a sparse reconstruction workspace, not yet a watertight or metrically calibrated mesh. The worker supports COLMAP and VGGT only; video extraction, depth fusion, MapAnything dense conversion, TripoSR, TRELLIS.2 and SAM 3D are not dispatched by this worker.
 
-The adapter names accepted by the API are `colmap`, `vggt`, `mapanything`, `triposr`, `trellis2`, and `sam3d`. Acceptance of a name does not mean that a worker or checkpoint is installed.
+The API currently accepts only `colmap` and `vggt`, because those are the two backends wired to the reviewed-image reconstruction orchestrator. Other repository adapters remain available as separate scripts but are not exposed as job choices until their runtime contracts and output validation are integrated.
 
 ## Security and deployment requirements before internet exposure
 
@@ -57,3 +57,12 @@ pytest tests/test_studio_api.py -q
 ```
 
 The tests are committed but have not yet been executed in this environment. The CI workflow installs the API dependencies and will run the test suite when GitHub Actions starts a run.
+
+
+## Worker requirements
+
+- The API and worker must share the same `STUDIO_DATA_ROOT` and SQLite database.
+- Install COLMAP on the worker and set `COLMAP_EXECUTABLE` if its binary is not named `colmap`; VGGT requires its own Python environment and checkpoint access.
+- Start only one worker per SQLite-backed data root for this initial implementation. The atomic claim prevents duplicate claims, but lease recovery, heartbeats, distributed worker coordination and cancellation are future hardening tasks.
+- Current worker input is two or more uploaded still images. Videos, ZIP bundles, depth maps and sensor metadata are not silently ignored or treated as still images.
+- Worker logs and intermediate files stay in the job folder. Do not expose that folder directly as a public static directory.
