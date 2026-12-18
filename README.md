@@ -538,7 +538,7 @@ STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data uvicorn backend.studio_ap
 STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data python -m backend.worker
 ```
 
-The current worker runs the existing COLMAP or VGGT reconstruction orchestrator on projects with at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log, applies a process timeout and returns a sparse-scene result manifest. Install COLMAP on the worker or configure the VGGT checkout/environment separately. Video extraction, depth fusion, generative single-image routes, dense GLB generation, scale calibration and validated mesh export are not yet part of this worker path. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
+The worker supports COLMAP and VGGT sparse reconstruction plus a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint. All routes require at least two uploaded still photos. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video extraction, depth fusion, TripoSR/TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
 
 
 ## MapAnything direct multi-view adapter
