@@ -1,0 +1,59 @@
+# Fork integration matrix
+
+This is an integration map for the repositories already forked under `remynopse-del`. A fork is not automatically a dependency: keep each upstream in its own checkout and connect through file formats or explicit worker adapters. This avoids accidental license mixing and keeps Android free of heavy Python/CUDA packages.
+
+| Fork | Best role in this studio | Integration approach | Main caveat |
+|---|---|---|---|
+| [photo-to-mesh](https://github.com/remynopse-del/photo-to-mesh) | Existing host workflow, multi-view ingest, geometry and mesh QA | Active `studio/mobile-reference-workflow` branch | Draft PR; validation still outstanding |
+| [3d-recon](https://github.com/remynopse-del/3d-recon) | Best advanced Android capture reference: poses, intrinsics, depth, coverage guidance | Import `bundle.json` with `src/import_recon_bundle.py` | AGPL-3.0; live handheld tracking remains research-grade |
+| [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Future protobuf-to-canonical-manifest adapter | Distinct wire format; device timestamp source/OIS/DVS matter |
+| [Splatman](https://github.com/remynopse-del/Splatman) | Offline mobile Gaussian-splat capture and viewer | UX/architecture reference; optional PLY/SPLAT interchange | Gaussian splats are not watertight meshes; check actual device build |
+| [Strata-3D](https://github.com/remynopse-del/Strata-3D) | Phone photogrammetry and multi-format model viewer | Compare capture UX and mesh import/export; avoid code-copying without license review | AGPL-3.0; OpenMVS is also AGPL-3.0 |
+| [COLMAP](https://github.com/remynopse-del/colmap) | Classical SfM/MVS baseline | Existing CLI adapter | Needs a Linux worker; image overlap and camera calibration affect results |
+| [MapAnything](https://github.com/remynopse-del/map-anything) | Unified multi-view geometry and COLMAP post-processing | Existing adapter | Use Apache checkpoint for permissive model terms; other checkpoint has non-commercial terms |
+| [VGGT](https://github.com/facebookresearch/vggt) via existing integration | Feed-forward camera/point-map estimates | Existing pose pipeline | Not a metric guarantee; calibrate scale independently |
+| [DUSt3R / MASt3R](https://github.com/naver/mast3r) via dust3r-3dgs | Dense matching and multi-view alignment | Evaluate MASt3R export against COLMAP on same captures | Review code, weights and dataset terms separately |
+| [dust3r-3dgs](https://github.com/remynopse-del/dust3r-3dgs) | MASt3R-to-COLMAP-to-Gaussian-splat experiment | Compare output COLMAP model with our reconstruction runner | Community pipeline; verify dependency versions and scale claims |
+| [TRELLIS.2](https://github.com/remynopse-del/TRELLIS.2) | Generative textured mesh route | Existing worker adapter | GPU-only; inspect checkpoint terms separately |
+| [TripoSR](https://github.com/remynopse-del/TripoSR) | Fast single-image mesh baseline | Existing worker adapter, CLI-compatible | Approximately 6 GB VRAM; inferred backside is not measured geometry |
+| [SAM 3D Objects](https://github.com/remynopse-del/sam-3d-objects) | Single-object Gaussian-splat reconstruction | Existing optional adapter | Gated weights, separate license and substantial GPU memory |
+| [Nerfstudio](https://github.com/remynopse-del/nerfstudio) | Scene reconstruction and point-cloud/mesh export | Existing export adapter | Export adapter consumes an already-trained config |
+| [Open3D](https://github.com/remynopse-del/Open3D) | Point-cloud registration and geometry QA | Existing ICP, global registration and pose-graph adapters | Registration does not estimate metric scale |
+| [MeshLab](https://github.com/remynopse-del/meshlab) | Manual/automated mesh cleanup | Future optional CLI worker | GPL-3.0; keep process boundary clear |
+| [Google Model Viewer](https://github.com/remynopse-del/model-viewer) | Mobile browser GLB preview and AR | Web component in eventual phone UI | Browser support varies by Android/WebView version |
+| [glTF Transform](https://github.com/remynopse-del/glTF-Transform) | GLB optimization and texture compression | Future post-export optimization stage | Validate visual and geometric fidelity after compression |
+| [Three.js glTF Viewer](https://github.com/remynopse-del/three-gltf-viewer) | Viewer UX reference | Borrow interaction requirements, not assumed runtime dependency | Check license and current maintenance before embedding |
+
+## Recommended data flow
+
+```text
+Android capture (3d-recon / VideoIMUCapture / Splatman / Strata)
+        |
+        +--> RGB frames + timestamps + calibration + poses + optional depth
+                         |
+                  canonical job manifest
+                         |
+             reviewed frame selection
+                         |
+       COLMAP / VGGT / MapAnything / MASt3R
+                         |
+             point cloud / candidate mesh
+                         |
+        Open3D registration + scale calibration
+                         |
+             mesh integrity + validation
+                         |
+       MeshLab cleanup / glTF Transform optimization
+                         |
+          GLB preview (model-viewer / Three.js)
+```
+
+## Priority decisions
+
+1. Treat `3d-recon` as the leading capture-reference fork because its Android bundle already stores per-frame poses, intrinsics, timestamps, tracking state, blur/exposure signals and optional depth maps. The new importer preserves these fields.
+2. Use `VideoIMUCapture` as a second capture path only after implementing a protobuf adapter and verifying timestamp synchronization and OIS/DVS metadata on the target phone.
+3. Keep Splatman/Gaussian splats as a parallel scene-preview path, not a replacement for mesh reconstruction.
+4. Use Strata-3D as a practical on-device reference, but do not merge its AGPL/OpenMVS components into an MIT host without an explicit licensing decision.
+5. Compare COLMAP, VGGT/MapAnything and MASt3R on the same reviewed frames and measured object dimensions. Select by held-out reprojection/measurement error, not by visual attractiveness alone.
+
+All repositories and model weights must be reviewed at their own current revisions before redistribution. This matrix is an engineering plan, not a claim that all forks are integrated or buildable together.
