@@ -5,7 +5,7 @@ This is an integration map for the repositories already forked under `remynopse-
 | Fork | Best role in this studio | Integration approach | Main caveat |
 |---|---|---|---|
 | [photo-to-mesh](https://github.com/remynopse-del/photo-to-mesh) | Existing host workflow, multi-view ingest, geometry and mesh QA | Active `studio/mobile-reference-workflow` branch | Draft PR; validation still outstanding |
-| [3d-recon](https://github.com/remynopse-del/3d-recon) | Best advanced Android capture reference: poses, intrinsics, depth, coverage guidance | Import `bundle.json` with `src/import_recon_bundle.py` | AGPL-3.0; live handheld tracking remains research-grade |
+| [3d-recon](https://github.com/remynopse-del/3d-recon) | Best advanced Android capture reference: poses, intrinsics, depth, coverage guidance | Import `bundle.json` with `src/import_recon_bundle.py`; fuse calibrated ARCore depth into metric PLY with `src/fuse_recon_depth.py` | AGPL-3.0; live handheld tracking remains research-grade |
 | [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Future protobuf-to-canonical-manifest adapter | Distinct wire format; device timestamp source/OIS/DVS matter |
 | [Splatman](https://github.com/remynopse-del/Splatman) | Offline mobile Gaussian-splat capture and viewer | UX/architecture reference; optional PLY/SPLAT interchange | Gaussian splats are not watertight meshes; check actual device build |
 | [Strata-3D](https://github.com/remynopse-del/Strata-3D) | Phone photogrammetry and multi-format model viewer | Compare capture UX and mesh import/export; avoid code-copying without license review | AGPL-3.0; OpenMVS is also AGPL-3.0 |
