@@ -19,7 +19,7 @@ from typing import Callable
 from backend import studio_api as store
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
-SUPPORTED_BACKENDS = {"colmap", "vggt", "mapanything"}
+SUPPORTED_BACKENDS = {"colmap", "vggt", "mapanything", "triposr"}
 
 
 def now() -> str:
@@ -73,13 +73,13 @@ def _set_job(job_id: str, status: str, message: str, *, result_json: str | None 
         os.replace(temp, result_path)
 
 
-def _stage_images(project_id: str, job_id: str) -> tuple[Path, int]:
+def _stage_images(project_id: str, job_id: str, *, min_images: int = 2) -> tuple[Path, int]:
     assets = _load_assets(project_id)
     images = [a for a in assets if Path(a["stored_name"]).suffix.lower() in IMAGE_SUFFIXES
               and a["media_type"] == "image"]
-    if len(images) < 2:
+    if len(images) < min_images:
         raise ValueError(
-            "COLMAP/VGGT/MapAnything require at least two supported photo assets. Video extraction and sensor/depth bundle "
+            f"This reconstruction route requires at least {min_images} supported still photo(s). Video extraction and sensor/depth bundle "
             "preparation are separate pipeline steps and are not silently skipped."
         )
     root = store.DATA_ROOT / "jobs" / job_id
