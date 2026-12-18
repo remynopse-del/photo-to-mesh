@@ -104,12 +104,29 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
     quality = str(options.get("quality", "MEDIUM")).upper()
     if quality not in {"LOW", "MEDIUM", "HIGH", "EXTREME"}:
         raise ValueError("quality must be LOW, MEDIUM, HIGH, or EXTREME")
-    image_dir, image_count = _stage_images(project_id, job_id)
+    min_images = 1 if backend == "triposr" else 2
+    image_dir, image_count = _stage_images(project_id, job_id, min_images=min_images)
     root = store.DATA_ROOT / "jobs" / job_id
     timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
     log_path = root / "worker.log"
     root.mkdir(parents=True, exist_ok=True)
-    if backend == "mapanything":
+    if backend == "triposr":
+        repository = os.environ.get("TRIPOSR_REPO", "")
+        if not repository:
+            raise RuntimeError("Set TRIPOSR_REPO to the TripoSR checkout on this worker.")
+        triposr_python = os.environ.get("TRIPOSR_PYTHON", sys.executable)
+        first_image = sorted(image_dir.iterdir())[0]
+        output_glb = root / "triposr" / "model.glb"
+        command = [
+            triposr_python, str(Path(__file__).resolve().parents[1] / "src" / "run_triposr.py"),
+            "--repository", repository, "--image", str(first_image),
+            "--output", str(output_glb),
+            "--model-id", os.environ.get("TRIPOSR_MODEL_ID", "stabilityai/TripoSR"),
+            "--device", os.environ.get("TRIPOSR_DEVICE", "cuda:0"),
+        ]
+        report_path = output_glb.with_suffix(output_glb.suffix + ".triposr.json")
+        scene_relative = f"jobs/{job_id}/triposr"
+    elif backend == "mapanything":
         repository = os.environ.get("MAPANYTHING_REPO", "")
         if not repository:
             raise RuntimeError("Set MAPANYTHING_REPO to the MapAnything checkout on this worker.")
