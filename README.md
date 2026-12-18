@@ -514,3 +514,7 @@ ARCore raw-depth confidence is also preserved when a SessionBundle includes a pe
 ### Strata:3D capture import
 
 `src/import_strata_capture.py` imports Strata:3D capture folders and ZIP exports, supporting both CameraX v2 photo datasets and ARCore v1 pose/depth/confidence datasets. Version 2 preserves orientation metadata without inventing camera poses; version 1 converts raw `.d16`/`.c8` payloads into the existing depth-fusion input format. See [docs/STRATA_CAPTURE_IMPORT.md](docs/STRATA_CAPTURE_IMPORT.md).
+
+### Mobile GLB preview
+
+A phone-friendly local GLB viewer is available at [web/preview](web/preview/) using the forked Model Viewer component. It supports touch orbit/pan/zoom, reset, optional auto-rotation and full-screen. The GLB stays local in the browser; only the viewer component is loaded from Google's CDN. See [docs/MOBILE_PREVIEW.md](docs/MOBILE_PREVIEW.md).
