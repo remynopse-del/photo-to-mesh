@@ -34,7 +34,7 @@ ZIP bundles are stored but **not extracted by the API**. Pass them to a sandboxe
 
 The API now creates `queued` jobs for the supported COLMAP and VGGT worker. It rejects jobs with fewer than two uploaded still images. The browser project card can submit a job and poll its real status. Run the worker separately with `python -m backend.worker` (continuous polling) or `python -m backend.worker --once`. It atomically claims one queued job using a SQLite immediate transaction, stages uploaded photos in an isolated per-job directory, invokes the existing reconstruction orchestrator with a fixed argument list (never a user-provided shell command), applies a timeout, captures a worker log, and marks the job completed only when the orchestrator writes a valid completion report. Failures become `failed` with a concise error. The job detail endpoint includes a result manifest after success. The result is a sparse reconstruction workspace, not yet a watertight or metrically calibrated mesh. The worker supports COLMAP, VGGT and direct MapAnything multi-view GLB generation. MapAnything requires `MAPANYTHING_REPO` and `MAPANYTHING_PYTHON` on the worker and uses the Apache-2.0 checkpoint. Video extraction, depth fusion, TripoSR, TRELLIS.2 and SAM 3D are not dispatched by this worker.
 
-The API currently accepts only `colmap` and `vggt`, because those are the two backends wired to the reviewed-image reconstruction orchestrator. Other repository adapters remain available as separate scripts but are not exposed as job choices until their runtime contracts and output validation are integrated.
+The API accepts `colmap`, `vggt` and `mapanything`. COLMAP/VGGT run the reviewed-image sparse reconstruction orchestrator. MapAnything runs the direct multi-view demo and requires `MAPANYTHING_REPO` plus `MAPANYTHING_PYTHON` on the worker.
 
 ## Security and deployment requirements before internet exposure
 
@@ -50,7 +50,7 @@ The API currently accepts only `colmap` and `vggt`, because those are the two ba
 
 ## Tests
 
-`tests/test_studio_api.py` covers health, project creation, a valid JPEG signature, asset persistence, blocked job semantics and invalid image signatures. Run:
+`tests/test_studio_api.py` covers health, project creation, a valid JPEG signature, asset persistence, queued job semantics and invalid image signatures. Run:
 
 ```bash
 pytest tests/test_studio_api.py -q
