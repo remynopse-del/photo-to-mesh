@@ -61,3 +61,7 @@ Do not put GPU credentials or model weights in the browser. Uploads should be re
 - [KIRI Engine Photo Scan](https://www.kiriengine.app/features/photo-scan): photo-based capture, mesh editing and output-quality controls.
 
 These are workflow references, not claims of feature parity. This prototype intentionally avoids copying proprietary UI artwork or claiming cloud reconstruction capabilities it does not have.
+
+## Optional backend connection
+
+The capture screen can upload to the persistent API when the page is deployed same-origin with the API or behind a trusted reverse proxy. Set `window.FORM3D_API_BASE = ''` before the studio script runs (empty string means same origin), or set it to the API base path such as `/studio-api` when the reverse proxy maps that prefix. The UI creates a project and uploads selected files sequentially, then reports upload failures with the remote project ID. It does not send API tokens; keep authentication at a trusted same-origin proxy/session layer. If no base is configured, the UI saves a clearly labeled local-only draft. The API currently stores assets and creates blocked job records; no reconstruction worker is wired yet.
