@@ -42,3 +42,30 @@ The utility refuses to reuse a non-empty job directory, validates all source fil
 ## Current limitations
 
 This is a first ingestion stage, not a full capture-review UI. It does not yet score viewpoint coverage, detect moving objects, correct rolling shutter, or guarantee that selected frames are suitable for photogrammetry. The user should review the manifest and frames before starting a GPU reconstruction. Multi-clip ingestion is not yet wired into the legacy reconstruction shell pipeline.
+
+
+## Review gate and reconstruction handoff
+
+Ingestion deliberately does not launch GPU work automatically. First inspect the manifest and the selected frames. To promote every frame accepted by the ingestion filters:
+
+```bash
+python src/prepare_reconstruction.py data/jobs/object_scan_001/manifest.json --all-selected
+```
+
+Or promote only reviewed zero-based manifest record indices:
+
+```bash
+python src/prepare_reconstruction.py data/jobs/object_scan_001/manifest.json --include 0 5 8
+```
+
+The script creates `reconstruction_input/images/` and `reconstruction_input.json`. It refuses to overwrite a non-empty output folder, rejects frames marked as rejected by ingestion, and checks that frame paths remain inside the job directory.
+
+The prepared images can be passed to the existing VGGT stage:
+
+```bash
+python src/pose_vggt.py \
+  --images data/jobs/object_scan_001/reconstruction_input/images \
+  --scene data/jobs/object_scan_001/scene
+```
+
+This handoff is a file-level integration with the existing VGGT script; it does not yet launch the complete mesh/export pipeline or provide a visual review page. For now, choose indices by inspecting `manifest.json` and the frame files.
