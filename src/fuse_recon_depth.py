@@ -102,7 +102,8 @@ def _load_frame(root: Path, record: dict, index: int, stride: int, max_depth_m: 
     valid = (z > 0.0) & (z <= max_depth_m)
     if confidence is not None:
         confidence_sampled = confidence[::stride, ::stride]
-        valid &= confidence_sampled >= min_confidence
+        # ARCore confidence zero denotes no usable raw-depth estimate.
+        valid &= (confidence_sampled > 0) & (confidence_sampled >= min_confidence)
     if not np.any(valid):
         return (np.empty((0, 3), np.float32), np.empty((0, 3), np.uint8),
                 0, int(np.count_nonzero((z > 0.0) & (z <= max_depth_m)))
