@@ -43,6 +43,10 @@ def run_sam3d_objects(
     if not isinstance(seed, int):
         raise ValueError("seed must be an integer")
 
+    sys.path.insert(0, str(repo))
+    sys.path.insert(0, str(repo / "notebook"))
+    if "CONDA_PREFIX" not in __import__("os").environ:
+        raise RuntimeError("Activate the upstream SAM 3D Objects conda/mamba environment first.")
     try:
         import numpy as np
         from PIL import Image
@@ -53,7 +57,6 @@ def run_sam3d_objects(
             "before running this GPU-worker adapter."
         ) from exc
 
-    sys.path.insert(0, str(repo / "notebook"))
     image = np.asarray(Image.open(image_file).convert("RGB"))
     mask = np.asarray(Image.open(mask_file).convert("L")) > 0
     if mask.shape != image.shape[:2]:
