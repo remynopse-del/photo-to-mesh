@@ -31,7 +31,7 @@ ALLOWED_SUFFIXES = {
     ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov", ".m4v", ".zip",
     ".d16", ".c8", ".json", ".pb", ".bin",
 }
-ADAPTERS = {"colmap", "vggt"}
+ADAPTERS = {"colmap", "vggt", "mapanything"}
 
 app = FastAPI(title="Form3D Studio API", version="0.1.0")
 
