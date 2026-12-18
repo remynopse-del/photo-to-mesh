@@ -104,3 +104,17 @@ def test_refuses_to_mix_relocalized_coordinate_segments(tmp_path):
     )
     assert report["coordinate_segment"] == 1
     assert report["input_frame_count"] == 1
+
+
+def test_failed_ply_write_leaves_no_partial_output(tmp_path, monkeypatch):
+    manifest = _job(tmp_path)
+    output = tmp_path / "partial.ply"
+
+    def fail_write(*args, **kwargs):
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr("src.fuse_recon_depth._write_binary_ply", fail_write)
+    with pytest.raises(OSError, match="simulated disk failure"):
+        fuse_recon_depth(manifest, output, stride=1)
+    assert not output.exists()
+    assert not list(tmp_path.glob("partial.ply.*.tmp"))
