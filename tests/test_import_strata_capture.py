@@ -51,7 +51,9 @@ def _capture(root, version=2, *, tracking="tracking", depth=True):
 
 
 def test_imports_v2_camera_x_capture_without_inventing_pose(tmp_path):
-    source = _capture(tmp_path / "capture", version=2) if (tmp_path / "capture").mkdir() is None else None
+    source = tmp_path / "capture"
+    source.mkdir()
+    _capture(source, version=2)
     result = import_strata_capture(source, tmp_path / "job")
     frame = result["frames"][0]
     assert frame["selected"] is True
@@ -159,3 +161,39 @@ def test_refuses_nonempty_job_directory(tmp_path):
     (target / "keep.txt").write_text("keep")
     with pytest.raises(FileExistsError):
         import_strata_capture(source, target)
+
+
+def test_splits_v1_coordinate_segments_after_tracking_pause(tmp_path):
+    source = tmp_path / "capture"
+    source.mkdir()
+    _capture(source, version=1, tracking="tracking", depth=False)
+    record = json.loads((source / "frames.jsonl").read_text())
+    record["index"] = 2
+    record["timestampNs"] = 2_000_000_000
+    record["tracking"] = "paused"
+    with (source / "frames.jsonl").open("a") as stream:
+        stream.write(json.dumps(record) + "\n")
+    record["index"] = 3
+    record["timestampNs"] = 3_000_000_000
+    record["tracking"] = "tracking"
+    with (source / "frames.jsonl").open("a") as stream:
+        stream.write(json.dumps(record) + "\n")
+    result = import_strata_capture(source, tmp_path / "job")
+    assert [f["sensor_metadata"]["coordinate_segment"] for f in result["frames"]] == [0, 0, 1]
+    assert [f["selected"] for f in result["frames"]] == [True, False, True]
+
+
+def test_v1_imported_depth_cloud_uses_confidence_filter(tmp_path):
+    from src.fuse_recon_depth import fuse_recon_depth
+    source = tmp_path / "capture"
+    source.mkdir()
+    _capture(source, version=1)
+    manifest = import_strata_capture(source, tmp_path / "job")
+    output = tmp_path / "cloud.ply"
+    report = fuse_recon_depth(
+        tmp_path / "job/manifest.json", output, stride=1, min_confidence=128
+    )
+    assert report["input_frame_count"] == 1
+    assert report["confidence_filtered_frame_count"] == 1
+    assert report["confidence_accepted_point_count"] == 5
+    assert output.is_file()
