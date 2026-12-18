@@ -19,9 +19,9 @@ python src/reference_ingest.py \
 
 Still photos can be supplied with `--photos`; they are added to the same manifest and deduplicated against video-derived frames. A photo-only job is also valid:
 
-\`\`\`bash
+```bash
 python src/reference_ingest.py --photos front.jpg side.jpg back.jpg --job-id photo_scan_001
-\`\`\`
+```
 
 The result is written to `data/jobs/object_scan_001/`:
 
