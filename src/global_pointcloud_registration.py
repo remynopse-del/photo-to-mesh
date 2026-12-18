@@ -40,6 +40,8 @@ def register_globally(
         raise FileNotFoundError(target_file)
     if source_file == target_file or output in {source_file, target_file}:
         raise ValueError("Source, target, and output paths must be different")
+    if output.suffix.lower() not in {".ply", ".pcd", ".xyz", ".xyzn", ".xyzrgb", ".pts"}:
+        raise ValueError("Output must use a supported point-cloud extension")
     if report_path in {source_file, target_file} or output.exists() or report_path.exists():
         raise FileExistsError(f"Refusing to overwrite an input, output, or report: {output}")
     if not math.isfinite(voxel_size) or voxel_size <= 0:
