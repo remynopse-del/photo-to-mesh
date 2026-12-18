@@ -7,7 +7,7 @@ This is an integration map for the repositories already forked under `remynopse-
 | [photo-to-mesh](https://github.com/remynopse-del/photo-to-mesh) | Existing host workflow, multi-view ingest, geometry and mesh QA | Active `studio/mobile-reference-workflow` branch | Draft PR; validation still outstanding |
 | [3d-recon](https://github.com/remynopse-del/3d-recon) | Advanced Android RGB-D capture plus DA3/SAM segment-aware point-cloud pipeline | SessionBundle importer, relocalization-safe segment splitting, direct ARCore depth fusion, and separate DA3 worker adapter `src/run_3drecon_cloud.py` | AGPL-3.0; execute in a separate checkout; SAM masks must match the exact capture; segment alignment is not proof of true object correspondence |
 | [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Vendored schema, metadata audit, and `src/associate_videoimu_frames.py` mapping using the upstream encoded-frame counter plus MP4 PTS audit | Requires exact untrimmed paired MP4; calibrated inertial pose integration remains future work; GPL-3.0 |
-| [Splatman](https://github.com/remynopse-del/Splatman) | Offline mobile Gaussian-splat capture and viewer | UX/architecture reference; optional PLY/SPLAT interchange | Gaussian splats are not watertight meshes; check actual device build |
+| [Splatman](https://github.com/remynopse-del/Splatman) | Offline Android Gaussian-splat capture/viewer concept | Research/reference only; no direct importer yet | Fork README is internally inconsistent about implemented viewer/export features; no GitHub releases found; verify build and actual formats before depending on it |
 | [Strata-3D](https://github.com/remynopse-del/Strata-3D) | Phone photogrammetry and multi-format model viewer | Direct v1/v2 capture-folder and ZIP importer at `src/import_strata_capture.py`; v1 raw depth/confidence feeds ARCore fusion | AGPL-3.0; OpenMVS is also AGPL-3.0; no source copied |
 | [COLMAP](https://github.com/remynopse-del/colmap) | Classical SfM/MVS baseline | Existing CLI adapter | Needs a Linux worker; image overlap and camera calibration affect results |
 | [MapAnything](https://github.com/remynopse-del/map-anything) | Unified multi-view geometry and COLMAP post-processing | Existing adapter | Use Apache checkpoint for permissive model terms; other checkpoint has non-commercial terms |
@@ -97,3 +97,7 @@ The Strata:3D fork's documented `strata3d-capture` v1/v2 folder and ZIP formats 
 ### Model Viewer preview
 
 The forked Model Viewer component is now used by a static phone-friendly preview at `web/preview/index.html`. It opens local GLB files with touch controls and does not upload the selected model. The component itself is loaded from the pinned Google CDN version 4.4.0.
+
+### Splatman status check
+
+The fork's README describes offline Android Gaussian-splat capture and PLY/SPLAT export, but its own development-status section still lists the renderer, optimization and export pipeline as planned, while other sections describe them as available. The fork currently has no GitHub releases. Treat it as experimental and do not route production jobs to it until a clean APK build, device test and real sample export have been verified.
