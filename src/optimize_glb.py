@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -63,7 +62,10 @@ def optimize_glb(input_path: str | Path, output_path: str | Path, *,
             raise RuntimeError("glTF Transform did not produce a non-empty GLB")
         with candidate.open("rb") as stream:
             header = stream.read(12)
-        if len(header) != 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+        declared_length = int.from_bytes(header[8:12], "little") if len(header) == 12 else -1
+        if (len(header) != 12 or header[:4] != b"glTF"
+                or int.from_bytes(header[4:8], "little") != 2
+                or declared_length != candidate.stat().st_size):
             raise RuntimeError("Optimized output is not a valid GLB 2.0 container")
         _run([cli, "validate", str(candidate)])
         size_before = source.stat().st_size
