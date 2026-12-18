@@ -15,9 +15,6 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-import cv2  # type: ignore
-
-
 def _probe_start_time(video: Path) -> float:
     """Return container start time, falling back to zero if ffprobe cannot report it."""
     if not shutil.which("ffprobe"):
@@ -34,6 +31,7 @@ def _probe_start_time(video: Path) -> float:
 
 
 def _sharpness(image_path: Path) -> float:
+    import cv2  # type: ignore
     image = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
     if image is None:
         return 0.0
@@ -41,6 +39,7 @@ def _sharpness(image_path: Path) -> float:
 
 
 def _dhash(image_path: Path) -> str:
+    import cv2  # type: ignore
     image = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
     if image is None:
         return ""
