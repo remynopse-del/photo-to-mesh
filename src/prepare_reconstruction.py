@@ -65,6 +65,13 @@ def prepare_reconstruction(
             suffix = source.suffix.lower() or ".jpg"
             name = f"image_{ordinal:05d}{suffix}"
             shutil.copy2(source, images_dir / name)
+            depth_file = record.get("depth_path")
+            if depth_file is not None:
+                if not isinstance(depth_file, str) or not depth_file:
+                    raise ValueError(f"Frame {manifest_index} has an invalid depth_path.")
+                depth_source = (job_root / depth_file).resolve()
+                if job_root not in depth_source.parents or not depth_source.is_file():
+                    raise ValueError(f"Frame {manifest_index} depth_path escapes the job or is missing.")
             promoted.append({
                 "manifest_index": manifest_index,
                 "file": f"images/{name}",
@@ -72,6 +79,9 @@ def prepare_reconstruction(
                 "source_name": record.get("source_name"),
                 "frame_index": record.get("frame_index"),
                 "timestamp_seconds": record.get("timestamp_seconds"),
+                "timestamp_ns": record.get("timestamp_ns"),
+                "depth_file": depth_file,
+                "sensor_metadata": record.get("sensor_metadata"),
             })
         result = {
             "schema_version": 1,
