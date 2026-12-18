@@ -6,7 +6,7 @@ This is an integration map for the repositories already forked under `remynopse-
 |---|---|---|---|
 | [photo-to-mesh](https://github.com/remynopse-del/photo-to-mesh) | Existing host workflow, multi-view ingest, geometry and mesh QA | Active `studio/mobile-reference-workflow` branch | Draft PR; validation still outstanding |
 | [3d-recon](https://github.com/remynopse-del/3d-recon) | Advanced Android RGB-D capture plus DA3/SAM segment-aware point-cloud pipeline | SessionBundle importer, relocalization-safe segment splitting, direct ARCore depth fusion, and separate DA3 worker adapter `src/run_3drecon_cloud.py` | AGPL-3.0; execute in a separate checkout; SAM masks must match the exact capture; segment alignment is not proof of true object correspondence |
-| [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Vendored schema and `src/import_videoimu_metadata.py` audit adapter; frame-to-decoded-video association remains future work | Distinct wire format; device timestamp source/OIS/DVS matter; GPL-3.0 |
+| [VideoIMUCapture](https://github.com/remynopse-del/VideoIMUCapture) | Camera2 video + synchronized IMU/protobuf capture | Vendored schema, metadata audit, and `src/associate_videoimu_frames.py` mapping using the upstream encoded-frame counter plus MP4 PTS audit | Requires exact untrimmed paired MP4; calibrated inertial pose integration remains future work; GPL-3.0 |
 | [Splatman](https://github.com/remynopse-del/Splatman) | Offline mobile Gaussian-splat capture and viewer | UX/architecture reference; optional PLY/SPLAT interchange | Gaussian splats are not watertight meshes; check actual device build |
 | [Strata-3D](https://github.com/remynopse-del/Strata-3D) | Phone photogrammetry and multi-format model viewer | Compare capture UX and mesh import/export; avoid code-copying without license review | AGPL-3.0; OpenMVS is also AGPL-3.0 |
 | [COLMAP](https://github.com/remynopse-del/colmap) | Classical SfM/MVS baseline | Existing CLI adapter | Needs a Linux worker; image overlap and camera calibration affect results |
@@ -57,3 +57,16 @@ Android capture (3d-recon / VideoIMUCapture / Splatman / Strata)
 5. Compare COLMAP, VGGT/MapAnything and MASt3R on the same reviewed frames and measured object dimensions. Select by held-out reprojection/measurement error, not by visual attractiveness alone.
 
 All repositories and model weights must be reviewed at their own current revisions before redistribution. This matrix is an engineering plan, not a claim that all forks are integrated or buildable together.
+
+
+### VideoIMUCapture frame association evidence
+
+The upstream Android encoder increments a frame counter for each encoded sample
+written to MP4 and records that counter with the encoder presentation timestamp.
+Its protobuf writer joins the timestamp to Camera2 frame metadata within
+10,000 ns and stores the counter as frame_number. The upstream calibration
+converter also reads the MP4 sequentially and compares the decoded ordinal
+index with frame_number. Our adapter now follows this evidence-backed path and
+independently audits MP4 presentation timestamps for drift after a constant
+clock offset. It does not extrapolate metadata for missing frames or claim to
+estimate camera poses.
