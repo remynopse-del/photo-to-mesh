@@ -31,7 +31,7 @@ ALLOWED_SUFFIXES = {
     ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov", ".m4v", ".zip",
     ".d16", ".c8", ".json", ".pb", ".bin",
 }
-ADAPTERS = {"colmap", "vggt", "mapanything"}
+ADAPTERS = {"colmap", "vggt", "mapanything", "triposr"}
 
 app = FastAPI(title="Form3D Studio API", version="0.1.0")
 
@@ -261,8 +261,9 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
             "OR lower(original_name) LIKE '%.png')",
             (project_id,),
         ).fetchone()[0]
-    if count < 2:
-        raise HTTPException(409, "COLMAP/VGGT/MapAnything jobs currently require at least two JPG, JPEG or PNG still images.")
+    minimum_images = 1 if backend == "triposr" else 2
+    if count < minimum_images:
+        raise HTTPException(409, f"{backend} requires at least {minimum_images} JPG, JPEG or PNG still image(s).")
     job_id, created = uuid.uuid4().hex, now()
     status = "queued"
     message = "Queued for the reconstruction worker. Processing has not started until a worker claims this job."
