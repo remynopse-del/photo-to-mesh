@@ -398,3 +398,8 @@ Use `python src/pointcloud_alignment.py --source scan_b.ply --target scan_a.ply 
 ## Multiway scan registration
 
 When multiple overlapping scans have pairwise source-to-target transforms, combine them with `python src/multiway_registration.py --manifest data/jobs/scan/posegraph.json --output data/jobs/scan/merged.ply`. The Open3D pose-graph optimizer refines all scan poses together, handles uncertain loop-closure edges, and writes a merged voxel-downsampled cloud plus a JSON audit. It requires a connected graph of supplied pairwise transforms; it does not discover matches or correct scale. See [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
+
+
+## Global and multiway point-cloud registration
+
+For scans without a known initial pose, use `python src/global_pointcloud_registration.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to estimate a coarse FPFH/RANSAC transform and refine it with ICP. Add reviewed pairwise transforms to a connected graph, then run `python src/multiway_registration.py --manifest posegraph.json --output merged.ply` to optimize all scan poses together. Both stages write audit sidecars and preserve the distinction between rigid alignment and metric scale. See [`docs/GLOBAL_POINTCLOUD_REGISTRATION.md`](docs/GLOBAL_POINTCLOUD_REGISTRATION.md) and [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
