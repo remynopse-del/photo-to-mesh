@@ -26,7 +26,8 @@ The output is a binary little-endian PLY point cloud in metres, plus a `.fusion.
 ## Quality and limitations
 
 - Only manifest frames marked selected and carrying a depth map are fused.
-- The importer marks the first relocalization frame and all later frames unselected because the current pipeline does not yet split world-frame segments.
+- Relocalizing frames and limited-tracking frames are not selected. The first normal frame after relocalization starts a new coordinate segment.
+- Fusion refuses to combine selected depth frames from multiple coordinate segments. Pass `--segment-id` to export one segment at a time; independently exported segments still need a validated registration before they can be merged.
 - Zero depth is invalid; samples beyond `--max-depth-m` are omitted.
 - `--stride` trades density for memory/time. `--voxel-size-m` averages points and colors in each voxel.
 - This is direct depth back-projection, not photogrammetric multi-view stereo. It does not correct ARCore drift, depth bias, rolling shutter, moving objects, or miscalibrated intrinsics.
