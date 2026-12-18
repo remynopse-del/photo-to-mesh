@@ -51,10 +51,10 @@ The API accepts `colmap`, `vggt` and `mapanything`. COLMAP/VGGT run the reviewed
 
 ## Tests
 
-`tests/test_studio_api.py` covers health, project creation, a valid JPEG signature, asset persistence, queued job semantics and invalid image signatures. Run:
+The test suite includes API upload/job/artifact tests, worker queue and staging tests, MapAnything adapter/worker tests, and mobile UI structure checks. Run all tests with:
 
 ```bash
-pytest tests/test_studio_api.py -q
+pytest -q
 ```
 
 The tests are committed but have not yet been executed in this environment. The CI workflow installs the API dependencies and will run the test suite when GitHub Actions starts a run.
