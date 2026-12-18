@@ -133,6 +133,12 @@ def import_strata_capture(
                 or not isinstance(declared_height, int) or isinstance(declared_height, bool) or declared_height <= 0):
             raise ValueError("Strata camera imageWidth/imageHeight must be positive integers")
 
+        if state == "recording":
+            warnings.append("capture_state_was_recording_when_exported")
+        elif state == "interrupted":
+            warnings.append("capture_was_interrupted")
+        if version == 2:
+            warnings.append("camera_poses_are_not_present_in_strata_v2_and_must_be_estimated_from_images")
         lines = reader.read("frames.jsonl").decode("utf-8", errors="replace").splitlines()
         if not lines:
             raise ValueError("Strata capture has no frame records")
@@ -294,6 +300,9 @@ def import_strata_capture(
                 })
         if not parsed:
             raise ValueError("No readable image frames found in Strata capture")
+        declared_count = manifest_source.get("frameCount")
+        if isinstance(declared_count, int) and not isinstance(declared_count, bool) and declared_count != len(parsed):
+            warnings.append("declared_frame_count_differs_from_imported_readable_frames")
         target.mkdir(parents=True, exist_ok=True)
         (target / "frames").mkdir()
         manifest = {
