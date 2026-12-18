@@ -152,7 +152,7 @@ The `studio/mobile-reference-workflow` branch adds a safe, separate ingestion an
 Example:
 
 ```bash
-python src/reference_ingest.py front.mp4 back.mp4 --job-id object_001
+python src/reference_ingest.py front.mp4 back.mp4 --photos detail.jpg top.png --job-id object_001
 python src/prepare_reconstruction.py data/jobs/object_001/manifest.json --all-selected
 python src/pose_vggt.py \
   --images data/jobs/object_001/reconstruction_input/images \
