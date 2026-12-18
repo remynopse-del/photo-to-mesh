@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 import src.run_colmap as colmap
