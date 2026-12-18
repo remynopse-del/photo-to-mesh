@@ -124,3 +124,14 @@ The handoff is file-level, not a complete automated workflow: no visual Android 
 2. Improve timestamp extraction using per-frame media timestamps and preserve photo EXIF capture times where available.
 3. Add a visual phone review interface for the manifest and frame selection.
 4. Add a backend router to run VGGT/Open3D, optional COLMAP, or generative Hunyuan3D/TRELLIS.2 and keep result types clearly labeled.
+
+
+## Progress update — relocalization-safe RGB-D and DA3 worker integration
+
+The 3d-recon SessionBundle importer now assigns explicit coordinate-segment IDs. A frame marked `relocalizing` is not promoted; the next normally tracked frame starts a new segment. Limited-tracking frames remain in the audit manifest but are not selected by default. The ARCore depth fusion worker refuses to combine selected depth frames from different segments and can export one segment at a time. These separate outputs still require a measured/validated registration before merging.
+
+A separate `src/run_3drecon_cloud.py` adapter now executes the user's 3d-recon checkout's DA3 cloud builder, converts its packed XYZ/RGB output into PLY, validates point count and binary size, and records the upstream metadata/logs. Optional SAM segment caches and DA3 depth caches are checked against the source bundle's keyframe IDs; stale caches are rejected. The worker checkout remains a separate AGPL-3.0 runtime, not code vendored into this repository.
+
+VideoIMUCapture now has a protobuf schema and metadata audit adapter, but its frame-number-to-decoded-MP4 association and calibrated inertial pose integration remain unfinished.
+
+Tests have been added for segment boundaries, limited tracking, cross-segment fusion rejection, DA3 worker conversion, and stale segment-cache rejection. They have not yet been executed in this environment.
