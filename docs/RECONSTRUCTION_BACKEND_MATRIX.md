@@ -40,18 +40,12 @@ they solve different problems and produce different output guarantees.
 - Hunyuan3D-2.1 documents approximately 10 GB VRAM for shape, 21 GB for texture,
   and 29 GB for combined shape plus texture generation. Plan texture generation
   as an optional higher-memory stage.
-- MapAnything's code is Apache-2.0, but its default checkpoint is CC-BY-NC 4.0.
-  The separate `facebook/map-anything-apache` checkpoint is Apache-2.0.
-- SAM 3D Objects and other downloaded model weights have their own terms; inspect
-  the exact model/checkpoint license before redistribution or commercial use.
-- Nerfstudio's repository code is Apache-2.0; individual plugins, datasets, and
-  pretrained models can have separate terms.
+- COLMAP code is BSD-3-Clause/new BSD; separately bundled dependencies retain their own licenses.
+- MapAnything repository code is Apache-2.0, but model checkpoint terms differ; select the Apache-2.0 checkpoint where appropriate and verify exact model terms.
+- SAM 3D Objects is distributed under Meta's SAM License (updated November 19, 2025), not a permissive OSI licence; review its restrictions before deployment.
+- TRELLIS.2 repository code is MIT; verify model weights and assets independently.
+- Nerfstudio repository code is Apache-2.0; plugins, datasets, and pretrained models may have separate terms.
 
 ## Implementation status
 
-The current branch has ingestion, manifest, selected-frame handoff, a quality
-preflight report, and an optional COLMAP wrapper. This matrix is a routing design,
-not a claim that all model adapters are already wired into a single running
-service. The next engineering step is a common backend interface with explicit
-input/output contracts, resource estimates, timeout handling, and artifact
-validation.
+The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, and multiway pose-graph optimization. SAM 3D, TRELLIS.2, and Nerfstudio remain researched GPU-worker routes without project adapters yet. The multiway optimizer consumes supplied pairwise transforms; automatic global feature matching and a mobile visual review interface remain future work.
