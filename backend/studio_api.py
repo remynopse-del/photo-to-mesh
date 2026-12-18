@@ -10,9 +10,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -40,12 +40,16 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def db() -> sqlite3.Connection:
+@contextmanager
+def db():
     DATA_ROOT.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
@@ -181,6 +185,7 @@ async def upload_asset(project_id: str, file: UploadFile = File(...)) -> dict:
     project_dir = DATA_ROOT / "projects" / project_id / "assets"
     project_dir.mkdir(parents=True, exist_ok=True)
     temp_path = project_dir / f".{asset_id}.upload"
+    final_path = project_dir / f"{asset_id}{suffix}"
     digest = hashlib.sha256()
     size = 0
     first = b""
@@ -198,7 +203,6 @@ async def upload_asset(project_id: str, file: UploadFile = File(...)) -> dict:
             os.fsync(out.fileno())
         media_type = sniff_kind(suffix, first)
         stored_name = f"{asset_id}{suffix}"
-        final_path = project_dir / stored_name
         os.replace(temp_path, final_path)
         created = now()
         with db() as conn:
@@ -212,6 +216,7 @@ async def upload_asset(project_id: str, file: UploadFile = File(...)) -> dict:
                 "media_type": media_type, "size_bytes": size, "sha256": digest.hexdigest(), "created_at": created}
     except Exception:
         temp_path.unlink(missing_ok=True)
+        final_path.unlink(missing_ok=True)
         raise
     finally:
         await file.close()
