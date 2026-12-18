@@ -83,3 +83,20 @@ def test_scale_asset_refuses_input_overwrite(tmp_path):
     source.write_text("mesh")
     with pytest.raises(ValueError, match="different"):
         scale_asset(source, source, {"scale_factor": 1})
+
+
+def test_scale_asset_refuses_existing_output_and_sidecar(tmp_path):
+    source = tmp_path / "source.obj"
+    source.write_text("v 0 0 0\\nf 1 1 1\\n")
+    output = tmp_path / "output.obj"
+    output.write_text("preserve")
+    with pytest.raises(FileExistsError, match="overwrite"):
+        scale_asset(source, output, {"scale_factor": 1.0})
+
+
+@pytest.mark.parametrize("factor", [0, -1, float("nan"), float("inf")])
+def test_scale_asset_rejects_invalid_factor(tmp_path, factor):
+    source = tmp_path / "source.obj"
+    source.write_text("v 0 0 0\\nf 1 1 1\\n")
+    with pytest.raises(ValueError, match="scale_factor"):
+        scale_asset(source, tmp_path / "output.obj", {"scale_factor": factor})
