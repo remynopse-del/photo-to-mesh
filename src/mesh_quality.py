@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +28,9 @@ def _mesh_report(name: str, mesh: Any) -> dict[str, Any]:
         )
         if len(faces) else np.array([])
     )
-    degenerate = int(np.count_nonzero(areas <= 1e-15))
+    extent_scale = float(np.max(np.ptp(vertices, axis=0))) if len(vertices) and finite_vertices else 0.0
+    area_epsilon = max(np.finfo(float).tiny, np.finfo(float).eps * extent_scale * extent_scale * 16)
+    degenerate = int(np.count_nonzero(areas <= area_epsilon))
     canonical_faces = np.sort(faces, axis=1) if len(faces) else np.empty((0, 3), dtype=int)
     duplicate_count = int(len(faces) - len(np.unique(canonical_faces, axis=0)))
     watertight = bool(mesh.is_watertight)
