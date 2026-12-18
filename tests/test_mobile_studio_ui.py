@@ -46,3 +46,11 @@ def test_preview_does_not_claim_reconstruction_is_connected():
     source = Path("web/studio/index.html").read_text(encoding="utf-8").lower()
     assert "reconstruction api is not connected" in source
     assert "not connected" in source
+
+
+def test_capture_ui_has_opt_in_persistent_api_upload():
+    source = Path("web/studio/index.html").read_text(encoding="utf-8")
+    assert "window.FORM3D_API_BASE" in source
+    assert "/api/v1/projects" in source
+    assert "FormData()" in source
+    assert "worker still needs configuration" in source
