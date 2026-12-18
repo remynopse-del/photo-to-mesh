@@ -171,10 +171,21 @@ def import_recon_bundle(
             depth_path = (source / depth_rel).resolve()
             if source not in depth_path.parents or not depth_path.is_file():
                 raise ValueError(f"Keyframe {index} depth path escapes the bundle or is missing")
+        confidence_rel = record.get("depth_confidence", record.get("confidence"))
+        confidence_path = None
+        if confidence_rel is not None:
+            if not isinstance(confidence_rel, str) or not confidence_rel:
+                raise ValueError(f"Keyframe {index} depth confidence path must be a non-empty relative path or null")
+            if depth_path is None:
+                raise ValueError(f"Keyframe {index} cannot provide depth confidence without a depth map")
+            confidence_path = (source / confidence_rel).resolve()
+            if source not in confidence_path.parents or not confidence_path.is_file():
+                raise ValueError(f"Keyframe {index} confidence path escapes the bundle or is missing")
         seen_ids.add(key_id)
         seen_paths.add(image_path)
         validated.append({
             "id": key_id, "image": image_path, "depth": depth_path,
+            "confidence": confidence_path,
             "timestamp_ns": timestamp_ns, "pose": pose, "intrinsics": intrinsics,
             "blur": blur, "exposure": exposure, "tracking": tracking,
             "coordinate_segment": coordinate_segment,
@@ -222,12 +233,19 @@ def import_recon_bundle(
             relative = f"frames/{name}"
             shutil.copy2(item["image"], target / relative)
             depth_relative = None
+            confidence_relative = None
             if item["depth"] is not None:
                 depth_name = f"depth_{index:05d}{item['depth'].suffix.lower() or '.png'}"
                 depth_relative = f"depth/{depth_name}"
                 depth_dir = target / "depth"
                 depth_dir.mkdir(exist_ok=True)
                 shutil.copy2(item["depth"], target / depth_relative)
+            if item["confidence"] is not None:
+                confidence_name = f"confidence_{index:05d}{item['confidence'].suffix.lower() or '.png'}"
+                confidence_relative = f"confidence/{confidence_name}"
+                confidence_dir = target / "confidence"
+                confidence_dir.mkdir(exist_ok=True)
+                shutil.copy2(item["confidence"], target / confidence_relative)
             timestamp_seconds = item["timestamp_ns"] / 1_000_000_000
             manifest["frames"].append({
                 "source_type": "sensor_bundle",
@@ -244,6 +262,7 @@ def import_recon_bundle(
                 "rejection_reason": item["rejection_reason"],
                 "output_path": relative,
                 "depth_path": depth_relative,
+                "depth_confidence_path": confidence_relative,
                 "sensor_metadata": {
                     "keyframe_id": item["id"],
                     "pose_world_from_camera": {"R": item["pose"]["R"], "t": item["pose"]["t"]},
