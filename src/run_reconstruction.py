@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import list_images
+try:\n    from .common import list_images\nexcept ImportError:  # direct script execution\n    from common import list_images
 
 
 def build_backend_command(
@@ -29,7 +29,7 @@ def build_backend_command(
     scene = Path(scene_dir).expanduser().resolve()
     if backend == "vggt":
         command = [
-            sys.executable, str(Path(__file__).with_name("pose_vggt.py")),
+            sys.executable, str(Path(__file__).resolve().with_name("pose_vggt.py")),
             "--images", str(images), "--scene", str(scene),
         ]
         if masks_dir is not None:
@@ -37,7 +37,7 @@ def build_backend_command(
         return command
     if backend == "colmap":
         return [
-            sys.executable, str(Path(__file__).with_name("run_colmap.py")),
+            sys.executable, str(Path(__file__).resolve().with_name("run_colmap.py")),
             "--images", str(images), "--workspace", str(scene),
             "--quality", quality, "--executable", colmap_executable,
         ]
