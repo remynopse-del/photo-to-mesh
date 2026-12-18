@@ -256,11 +256,13 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
         raise HTTPException(422, f"Backend must be one of: {', '.join(sorted(ADAPTERS))}.")
     with db() as conn:
         count = conn.execute(
-            "SELECT COUNT(*) FROM assets WHERE project_id=? AND media_type='image'",
+            "SELECT COUNT(*) FROM assets WHERE project_id=? AND media_type='image' "
+            "AND (lower(original_name) LIKE '%.jpg' OR lower(original_name) LIKE '%.jpeg' "
+            "OR lower(original_name) LIKE '%.png')",
             (project_id,),
         ).fetchone()[0]
     if count < 2:
-        raise HTTPException(409, "COLMAP/VGGT jobs currently require at least two uploaded still images.")
+        raise HTTPException(409, "COLMAP/VGGT/MapAnything jobs currently require at least two JPG, JPEG or PNG still images.")
     job_id, created = uuid.uuid4().hex, now()
     status = "queued"
     message = "Queued for the COLMAP/VGGT worker. Processing has not started until a worker claims this job."
