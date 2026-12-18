@@ -510,3 +510,7 @@ ARCore raw-depth confidence is also preserved when a SessionBundle includes a pe
 ### Conservative GLB packaging
 
 `src/optimize_glb.py` wraps the forked glTF-Transform CLI with geometry simplification, quantization, mesh compression, welding and scene flattening disabled by default. It validates the candidate GLB before publishing it. Lossy WebP texture compression is an explicit opt-in with `--webp`. See [docs/GLB_OPTIMIZATION.md](docs/GLB_OPTIMIZATION.md).
+
+### Strata:3D capture import
+
+`src/import_strata_capture.py` imports Strata:3D capture folders and ZIP exports, supporting both CameraX v2 photo datasets and ARCore v1 pose/depth/confidence datasets. Version 2 preserves orientation metadata without inventing camera poses; version 1 converts raw `.d16`/`.c8` payloads into the existing depth-fusion input format. See [docs/STRATA_CAPTURE_IMPORT.md](docs/STRATA_CAPTURE_IMPORT.md).
