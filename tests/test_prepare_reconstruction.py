@@ -34,6 +34,7 @@ def test_promotes_only_ingestion_selected_frames(tmp_path):
     assert (target / "images/image_00002.jpg").read_bytes() == b"b"
     metadata = json.loads((target / "reconstruction_input.json").read_text())
     assert metadata["images"][1]["timestamp_seconds"] == 3.5
+    assert metadata["images"][1]["sensor_metadata"] is None
 
 
 def test_rejects_attempt_to_promote_rejected_frame(tmp_path):
@@ -64,4 +65,28 @@ def test_blocks_manifest_path_traversal(tmp_path):
     data["frames"][0]["output_path"] = "../outside.jpg"
     manifest.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="outside the job"):
+        prepare_reconstruction(manifest, all_selected=True)
+
+def test_preserves_sensor_metadata_and_validates_depth_path(tmp_path):
+    manifest = _make_manifest(tmp_path)
+    data = json.loads(manifest.read_text())
+    depth = manifest.parent / "frames/depth.png"
+    depth.write_bytes(b"depth")
+    data["frames"][0]["depth_path"] = "frames/depth.png"
+    data["frames"][0]["timestamp_ns"] = 123456789
+    data["frames"][0]["sensor_metadata"] = {"intrinsics": {"fx": 500}}
+    manifest.write_text(json.dumps(data))
+    result = prepare_reconstruction(manifest, all_selected=True)
+    first = result["images"][0]
+    assert first["depth_file"] == "frames/depth.png"
+    assert first["timestamp_ns"] == 123456789
+    assert first["sensor_metadata"]["intrinsics"]["fx"] == 500
+
+
+def test_blocks_depth_path_traversal(tmp_path):
+    manifest = _make_manifest(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["frames"][0]["depth_path"] = "../outside.png"
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="depth_path escapes"):
         prepare_reconstruction(manifest, all_selected=True)
