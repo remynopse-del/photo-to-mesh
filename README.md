@@ -148,6 +148,8 @@ The `studio/mobile-reference-workflow` branch adds a safe, separate ingestion an
 - `src/reference_ingest.py` — isolate multiple video clips into a job folder and create a traceable frame manifest.
 - `src/prepare_reconstruction.py` — explicitly promote reviewed frames into a reconstruction input folder.
 - `src/run_colmap.py` — optional classical COLMAP baseline on a separately provisioned worker.
+- `src/import_recon_bundle.py` — import pose-, intrinsics-, timestamp- and optional depth-aware bundles from the forked 3d-recon Android capture app.
+- [Fork integration matrix](docs/FORK_INTEGRATION_MATRIX.md) — roles, boundaries, licenses and next integration priorities for all current forks.
 
 Example:
 
@@ -160,6 +162,16 @@ python src/pose_vggt.py \
 ```
 
 This is a worker-side developer workflow, not yet an Android app or hosted service. The phone UI, photo-folder ingestion, persistent job queue, and automatic reconstruction router remain future work.
+
+For a 3d-recon Android capture, pull its `bundle_<uuid>` directory from the phone and import it before frame review:
+
+```bash
+python src/import_recon_bundle.py --bundle data/captures/bundle_<uuid> --job-id room_001 --output data/jobs
+python src/reference_quality.py data/jobs/room_001/manifest.json
+python src/prepare_reconstruction.py data/jobs/room_001/manifest.json --all-selected
+```
+
+The importer preserves sensor poses, intrinsics, optional depth maps and capture measurements. It rejects mirrored/invalid poses and marks frames after a tracking relocalization as unselected because their coordinate frame may have changed. The current VGGT/COLMAP image pipeline still does not consume those pose/depth priors; this is a safe import and evidence-preservation step, not sensor-fused reconstruction. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md).
 
 ## CLI (no GUI)
 
