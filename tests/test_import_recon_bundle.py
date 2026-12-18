@@ -49,12 +49,35 @@ def test_imports_images_depth_and_sensor_metadata(tmp_path):
     assert frame["sensor_metadata"]["pose_world_from_camera"]["R"][0][0] == 1
 
 
-def test_relocalization_rejects_break_frame_and_all_later_frames(tmp_path):
+def test_relocalization_starts_a_new_coordinate_segment(tmp_path):
     source = _bundle(tmp_path, tracking="relocalizing")
+    data = json.loads((source / "bundle.json").read_text())
+    data["keyframes"].append({
+        "id": "kf_0002", "image": "images/kf_0000.jpg", "depth": None,
+        "timestamp_ns": 3000000000,
+        "pose": {"R": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "t": [4, 0, 0]},
+        "intrinsics": {"fx": 500, "fy": 500, "cx": 320, "cy": 240, "width": 640, "height": 480},
+        "tracking_state": "normal", "blur_score": 90, "exposure_clip_ratio": 0.02,
+    })
+    # Use a distinct image path for the third keyframe.
+    (source / "images/kf_0002.jpg").write_bytes(b"image-2")
+    data["keyframes"][2]["image"] = "images/kf_0002.jpg"
+    (source / "bundle.json").write_text(json.dumps(data))
     result = import_recon_bundle(source, tmp_path / "job")
     assert result["frames"][0]["selected"] is True
     assert result["frames"][1]["selected"] is False
-    assert result["frames"][1]["rejection_reason"] == "tracking_world_frame_discontinuity"
+    assert result["frames"][1]["rejection_reason"] == "tracking_relocalizing"
+    assert result["frames"][2]["selected"] is True
+    assert result["frames"][0]["sensor_metadata"]["coordinate_segment"] == 0
+    assert result["frames"][2]["sensor_metadata"]["coordinate_segment"] == 1
+    assert len(result["coordinate_segments"]) == 2
+
+
+def test_limited_tracking_frames_are_preserved_but_not_promoted(tmp_path):
+    source = _bundle(tmp_path, tracking="limited")
+    result = import_recon_bundle(source, tmp_path / "job")
+    assert result["frames"][1]["selected"] is False
+    assert result["frames"][1]["rejection_reason"] == "tracking_limited"
 
 
 def test_rejects_mirrored_pose(tmp_path):
