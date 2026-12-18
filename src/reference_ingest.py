@@ -159,9 +159,11 @@ def ingest_references(
                 dhash = _dhash(path)
                 if item["frame_index"] not in chosen:
                     reason = "not_sharpest_in_window_or_over_frame_limit"
+                elif not dhash:
+                    reason = "unreadable_image"
                 elif item["sharpness"] < min_sharpness:
                     reason = "below_min_sharpness"
-                elif dhash and any(_hamming_hex(dhash, old) <= duplicate_distance for old in seen_hashes):
+                elif any(_hamming_hex(dhash, old) <= duplicate_distance for old in seen_hashes):
                     reason = "perceptual_duplicate"
                 if reason is None:
                     global_index += 1
@@ -190,9 +192,11 @@ def ingest_references(
         sharpness = _sharpness(source)
         dhash = _dhash(source)
         reason = None
-        if sharpness < min_sharpness:
+        if not dhash:
+            reason = "unreadable_image"
+        elif sharpness < min_sharpness:
             reason = "below_min_sharpness"
-        elif dhash and any(_hamming_hex(dhash, old) <= duplicate_distance for old in seen_hashes):
+        elif any(_hamming_hex(dhash, old) <= duplicate_distance for old in seen_hashes):
             reason = "perceptual_duplicate"
         output_path = None
         if reason is None:
