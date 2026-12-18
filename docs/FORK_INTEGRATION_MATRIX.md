@@ -101,3 +101,9 @@ The forked Model Viewer component is now used by a static phone-friendly preview
 ### Splatman status check
 
 The fork's README describes offline Android Gaussian-splat capture and PLY/SPLAT export, but its own development-status section still lists the renderer, optimization and export pipeline as planned, while other sections describe them as available. The fork currently has no GitHub releases. Treat it as experimental and do not route production jobs to it until a clean APK build, device test and real sample export have been verified.
+
+
+### 2026 update: MapAnything and VGGT-Omega
+
+- MapAnything's current upstream README exposes a direct `scripts/demo_colmap.py` image-only inference path, GLB export, and an Apache-2.0 model checkpoint. The worker now uses this direct path rather than requiring an existing COLMAP sparse model first. Code and checkpoint licensing are distinct; the adapter explicitly selects `facebook/map-anything-apache`. 
+- Official VGGT-Omega is a newer 2026 geometry model with public inference examples and checkpoint access gating. The existing MapAnything upstream README lists VGGT-Omega among optional external model integrations. It is a promising next fork/worker target, but is not yet wired into this worker. Check checkpoint access and license terms before deploying.
