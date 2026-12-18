@@ -53,7 +53,7 @@ def run_triposr(repository: str | Path, image_path: str | Path, output_path: str
                   "Run mesh-integrity checks and visual inspection before production use.",
               ]}
     try:
-        report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     except OSError:
         output.unlink(missing_ok=True)
         raise
