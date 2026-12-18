@@ -8,10 +8,10 @@ they solve different problems and produce different output guarantees.
 |---|---|---|---|---|
 | COLMAP (fork present) | Geometrically consistent multi-view reconstruction | Reviewed overlapping photos/frames | Camera poses, sparse/dense point clouds, workspace | CLI wrapper implemented; external binary required |
 | VGGT (existing route) | Fast learned multi-view geometry and camera estimation | Multiple views | Camera poses, depth/point maps | Learned geometry candidate |
-| SAM 3D Objects (fork present) | Single-image object reconstruction in clutter/occlusion | Image + object mask | 3D object representation; example exports Gaussian-splat PLY | Research/worker route; adapter not yet implemented |
+| SAM 3D Objects (fork present) | Single-image object reconstruction in clutter/occlusion | Image + object mask | Gaussian-splat PLY | Worker adapter implemented; gated checkpoint, SAM License, 32 GB VRAM |
 | Hunyuan3D-2.1 / 2mv (existing photo-to-mesh engine) | Generative shape creation from one or several named views | Image or 1–4 named views | Mesh; optional generated materials | Main generative asset route |
-| TRELLIS.2 (fork present) | High-detail image-to-3D with rich material attributes and complex topology | Image | Textured mesh / PBR attributes | Research/worker route; adapter not yet implemented |
-| Nerfstudio (fork present) | Capturable scene representation and interactive NeRF workflows | Multi-view images/video-derived frames | NeRF renderable scene; export depends on method | Research/worker route; adapter not yet implemented |
+| TRELLIS.2 (fork present) | High-detail image-to-3D with rich material attributes and complex topology | Image | Textured GLB / PBR attributes | Worker adapter implemented; Linux/NVIDIA GPU, 24 GB VRAM, checkpoint terms separate |
+| Nerfstudio (fork present) | Capturable scene representation and interactive NeRF workflows | Existing trained config | Point cloud, TSDF or Poisson mesh candidate | Export adapter implemented; data preparation/training remain external |
 | MapAnything (fork present) | Unified metric multi-view geometry and depth/camera inference | Multiple images, optionally calibration/poses/depth | Metric geometry, camera and depth outputs; COLMAP-to-GLB demo | Adapter implemented for COLMAP staging and GLB export |
 
 ## Routing rules
@@ -48,7 +48,7 @@ they solve different problems and produce different output guarantees.
 
 ## Implementation status
 
-The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, FPFH/RANSAC global pairwise registration, and multiway pose-graph optimization. SAM 3D, TRELLIS.2, and Nerfstudio remain researched GPU-worker routes without project adapters yet. Global pairwise registration can estimate transforms for difficult scan pairs; the multiway optimizer consumes reviewed pairwise transforms. Automated pair selection, a mobile visual review interface, and direct adapters for SAM 3D/TRELLIS.2/Nerfstudio remain future work.
+The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, FPFH/RANSAC global pairwise registration, and multiway pose-graph optimization. SAM 3D Objects and TRELLIS.2 have optional single-image worker adapters; Nerfstudio has an export adapter for existing trained configs. Their GPU requirements, output types, model licensing, and remaining training/data-preparation work are documented in docs/OPTIONAL_MODEL_ADAPTERS.md. Global pairwise registration can estimate transforms for difficult scan pairs; the multiway optimizer consumes reviewed pairwise transforms. Automated pair selection, a mobile visual review interface, and direct adapters for SAM 3D/TRELLIS.2/Nerfstudio remain future work.
 
 
 ## Scan-set registration stage
