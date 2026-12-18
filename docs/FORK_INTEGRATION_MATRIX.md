@@ -89,3 +89,7 @@ The 3d-recon SessionBundle importer now preserves optional per-keyframe raw-dept
 ### glTF-Transform packaging adapter
 
 The `glTF-Transform` fork now has a conservative CLI wrapper at `src/optimize_glb.py`. It validates GLB output while disabling simplification, quantization, geometry compression, welding, flattening and joining by default. Lossy WebP is opt-in. This is a packaging/validation step, not a reconstruction backend.
+
+### Strata:3D direct capture importer
+
+The Strata:3D fork's documented `strata3d-capture` v1/v2 folder and ZIP formats are now accepted by `src/import_strata_capture.py`. V2 contributes CameraX photos, intrinsics and orientation metadata without fabricated poses. V1 contributes ARCore camera-to-world poses, raw `.d16` depth and optional `.c8` confidence converted for the existing depth-fusion worker. Tracking interruptions split coordinate segments conservatively. Strata remains a separate AGPL-3.0-or-later app; no Strata source has been copied into this repository.
