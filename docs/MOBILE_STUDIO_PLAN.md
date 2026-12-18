@@ -110,17 +110,17 @@ Do not vendor model weights into this repository. Each codebase and checkpoint k
 - Free hosted GPU availability is variable and quota-limited. Design workers to be restartable and jobs to persist their inputs/metadata; do not promise always-on free compute.
 - Keep the core UI and ingestion usable even when no GPU worker is currently available.
 
-## Progress update — P0 ingestion foundation added
+## Progress update — ingestion and reconstruction handoff added
 
-A separate `src/reference_ingest.py` utility now accepts multiple video paths in one job. It creates an isolated job directory, samples each clip independently, selects the sharpest frame per temporal window, applies optional sharpness and perceptual-duplicate filtering, and writes a JSON manifest with source names, estimated timestamps, frame indices, sharpness, hashes, selection decisions, and output paths.
+A separate `src/reference_ingest.py` utility accepts multiple video paths in one job. It creates an isolated job directory, samples each clip independently, selects the sharpest frame per temporal window, applies optional sharpness and perceptual-duplicate filtering, and writes a JSON manifest with source names, estimated timestamps, frame indices, sharpness, hashes, selection decisions, and output paths.
 
-Tests cover input validation, refusal to reuse non-empty job folders, multi-clip manifests, deterministic unique output paths, timestamp calculations, and duplicate detection. See [REFERENCE_INGESTION.md](REFERENCE_INGESTION.md) for usage.
+A separate `src/prepare_reconstruction.py` utility now acts as an explicit review gate: it promotes only accepted frames (all accepted or a user-selected manifest index list) into an isolated `reconstruction_input/images` folder and blocks path traversal or overwriting existing outputs. The existing `src/pose_vggt.py` can consume that folder directly. An optional `src/run_colmap.py` wrapper provides a classical COLMAP comparison route on a separately provisioned worker. Tests cover ingestion, promotion safety, and COLMAP CLI argument construction. See [REFERENCE_INGESTION.md](REFERENCE_INGESTION.md) for usage.
 
-This is deliberately separate from the legacy pipeline until validation is complete. The ingestion utility has not yet been connected to reconstruction, and no Android review screen exists yet. CI has not reported a run for the open draft PR, so the tests are not claimed as passing.
+The handoff is file-level, not a complete automated workflow: no visual Android frame-review screen exists yet, and COLMAP is not installed by this change. CI still has not reported a run for the open draft PR, so the tests are not claimed as passing.
 
 ## Immediate next coding targets
 
 1. Validate the new ingestion utility in GitHub Actions and with real sample clips.
-2. Add an explicit review/selection stage that can promote reviewed frames into a reconstruction job.
-3. Connect a reviewed job manifest to VGGT + Open3D and Hunyuan3D without mixing their geometric and generative result types.
-4. Begin the phone-first web job interface after the ingestion API stabilizes.
+2. Add photos as first-class inputs alongside video and improve timestamp extraction using per-frame media timestamps.
+3. Add a visual phone review interface for the manifest and frame selection.
+4. Add a backend router to run VGGT/Open3D, optional COLMAP, or generative Hunyuan3D/TRELLIS.2 and keep result types clearly labeled.
