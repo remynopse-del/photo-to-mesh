@@ -72,6 +72,15 @@ def prepare_reconstruction(
                 depth_source = (job_root / depth_file).resolve()
                 if job_root not in depth_source.parents or not depth_source.is_file():
                     raise ValueError(f"Frame {manifest_index} depth_path escapes the job or is missing.")
+            confidence_file = record.get("depth_confidence_path")
+            if confidence_file is not None:
+                if not isinstance(confidence_file, str) or not confidence_file:
+                    raise ValueError(f"Frame {manifest_index} has an invalid depth_confidence_path.")
+                confidence_source = (job_root / confidence_file).resolve()
+                if job_root not in confidence_source.parents or not confidence_source.is_file():
+                    raise ValueError(f"Frame {manifest_index} depth_confidence_path escapes the job or is missing.")
+                if depth_file is None:
+                    raise ValueError(f"Frame {manifest_index} cannot include depth confidence without depth.")
             promoted.append({
                 "manifest_index": manifest_index,
                 "file": f"images/{name}",
@@ -82,6 +91,7 @@ def prepare_reconstruction(
                 "timestamp_ns": record.get("timestamp_ns"),
                 "coordinate_segment": (record.get("sensor_metadata") or {}).get("coordinate_segment"),
                 "depth_file": depth_file,
+                "depth_confidence_file": confidence_file,
                 "sensor_metadata": record.get("sensor_metadata"),
             })
         result = {
