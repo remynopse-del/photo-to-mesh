@@ -85,3 +85,7 @@ sensor units. It is explicitly not an IMU preintegrator or pose estimator.
 ### ARCore Raw Depth confidence
 
 The 3d-recon SessionBundle importer now preserves optional per-keyframe raw-depth confidence PNGs. The depth fusion worker validates the 8-bit confidence image against depth dimensions and can filter points with `--min-confidence`; positive thresholds require confidence data for every selected depth frame. This is an optional data path and is not assumed present in every existing bundle.
+
+### glTF-Transform packaging adapter
+
+The `glTF-Transform` fork now has a conservative CLI wrapper at `src/optimize_glb.py`. It validates GLB output while disabling simplification, quantization, geometry compression, welding, flattening and joining by default. Lossy WebP is opt-in. This is a packaging/validation step, not a reconstruction backend.
