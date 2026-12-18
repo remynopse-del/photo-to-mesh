@@ -56,3 +56,9 @@ def test_capture_ui_has_opt_in_persistent_api_upload():
     assert "Start a reconstruction from its project card" in source
     assert "startReconstruction" in source
     assert "/reconstruction-jobs" in source
+
+
+def test_reconstruction_ui_offers_mapanything():
+    source = Path("web/studio/index.html").read_text(encoding="utf-8")
+    assert 'value="mapanything"' in source
+    assert "MapAnything" in source
