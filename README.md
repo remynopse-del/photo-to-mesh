@@ -503,3 +503,6 @@ flags, per-axis vector statistics, and Allan deviation when sampling is
 sufficiently uniform. It does not integrate sensor values into poses or
 invent calibrated noise parameters. See
 [the IMU quality guide](docs/VIDEOIMU_IMU_QUALITY.md).
+
+
+ARCore raw-depth confidence is also preserved when a SessionBundle includes a per-keyframe `depth_confidence` (or `confidence`) PNG. Use `--min-confidence 128` in `src/fuse_recon_depth.py` to filter low-confidence samples; this requires aligned confidence images for all selected depth frames.
