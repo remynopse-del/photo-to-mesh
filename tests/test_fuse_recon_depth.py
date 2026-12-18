@@ -1,0 +1,89 @@
+import json
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from src.fuse_recon_depth import fuse_recon_depth
+
+
+def _job(tmp_path):
+    job = tmp_path / "job"
+    (job / "frames").mkdir(parents=True)
+    (job / "depth").mkdir()
+    rgb = np.array([
+        [[255, 0, 0], [0, 255, 0]],
+        [[0, 0, 255], [255, 255, 255]],
+    ], dtype=np.uint8)
+    depth = np.array([[1000, 1000], [1000, 0]], dtype=np.uint16)
+    Image.fromarray(rgb).save(job / "frames/frame.jpg", quality=100)
+    Image.fromarray(depth).save(job / "depth/depth.png")
+    manifest = {
+        "job_id": "job",
+        "coordinate_frame": {"handedness": "right", "up_axis": "y_up", "camera_forward": "-z"},
+        "frames": [{
+            "selected": True,
+            "output_path": "frames/frame.jpg",
+            "depth_path": "depth/depth.png",
+            "timestamp_ns": 1000000000,
+            "sensor_metadata": {
+                "pose_world_from_camera": {"R": [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "t": [0, 0, 0]},
+                "intrinsics": {"fx": 1, "fy": 1, "cx": 0.5, "cy": 0.5, "width": 2, "height": 2},
+            },
+        }],
+    }
+    path = job / "manifest.json"
+    path.write_text(json.dumps(manifest))
+    return path
+
+
+def test_fuses_depth_into_metric_binary_ply(tmp_path):
+    manifest = _job(tmp_path)
+    output = tmp_path / "fused.ply"
+    report = fuse_recon_depth(manifest, output, stride=1)
+    assert report["coordinate_unit"] == "m"
+    assert report["input_frame_count"] == 1
+    assert report["output_point_count"] == 3
+    raw = output.read_bytes()
+    header, payload = raw.split(b"end_header\n", 1)
+    assert b"format binary_little_endian 1.0" in header
+    vertices = np.frombuffer(payload, dtype=[
+        ("x", "<f4"), ("y", "<f4"), ("z", "<f4"),
+        ("red", "u1"), ("green", "u1"), ("blue", "u1"),
+    ])
+    assert len(vertices) == 3
+    assert np.allclose(vertices["z"], -1.0)
+
+
+def test_voxel_size_reduces_duplicate_points(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["frames"].append(dict(data["frames"][0], timestamp_ns=2000000000))
+    manifest.write_text(json.dumps(data))
+    report = fuse_recon_depth(manifest, tmp_path / "voxel.ply", stride=1, voxel_size_m=0.01)
+    assert report["raw_point_count"] == 6
+    assert report["output_point_count"] == 3
+
+
+def test_rejects_invalid_pose_determinant(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["frames"][0]["sensor_metadata"]["pose_world_from_camera"]["R"][0][0] = -1
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="determinant"):
+        fuse_recon_depth(manifest, tmp_path / "bad.ply", stride=1)
+
+
+def test_rejects_depth_path_traversal(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    data["frames"][0]["depth_path"] = "../outside.png"
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="escapes"):
+        fuse_recon_depth(manifest, tmp_path / "bad.ply", stride=1)
+
+
+def test_rejects_non_ply_output(tmp_path):
+    manifest = _job(tmp_path)
+    with pytest.raises(ValueError, match="\.ply"):
+        fuse_recon_depth(manifest, tmp_path / "out.obj")
