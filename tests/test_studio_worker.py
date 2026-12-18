@@ -167,6 +167,8 @@ def test_worker_promotes_video_frames_through_ingestion_manifest(monkeypatch, tm
             (output / "image_00002.jpg").write_bytes(b"frame-b")
         class Result:
             returncode = 0
+            stdout = ""
+            stderr = ""
         return Result()
     image_dir, count = worker._stage_images(pid, jid, runner=fake_runner)
     assert count == 2
