@@ -17,7 +17,6 @@ def test_reports_watertight_box(tmp_path):
 
 def test_open_mesh_is_not_automatically_a_failure(tmp_path):
     asset = tmp_path / "plane.ply"
-    trimesh.creation.box().as_open3d if False else None
     mesh = trimesh.creation.box()
     mesh.update_faces(np.arange(len(mesh.faces) - 2))
     mesh.export(asset)
@@ -51,5 +50,5 @@ def test_rejects_missing_or_empty_asset(tmp_path):
         analyze_mesh(tmp_path / "missing.glb")
     empty = tmp_path / "empty.obj"
     empty.write_text("")
-    with pytest.raises((ValueError, Exception)):
+    with pytest.raises(ValueError):
         analyze_mesh(empty)
