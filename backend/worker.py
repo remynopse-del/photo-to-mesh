@@ -22,7 +22,7 @@ from typing import Callable
 from backend import studio_api as store
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
-SUPPORTED_BACKENDS = {"colmap", "vggt"}
+SUPPORTED_BACKENDS = {"colmap", "vggt", "mapanything"}
 
 
 def now() -> str:
@@ -109,20 +109,33 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
         raise ValueError("quality must be LOW, MEDIUM, HIGH, or EXTREME")
     image_dir, image_count = _stage_images(project_id, job_id)
     root = store.DATA_ROOT / "jobs" / job_id
-    scene_dir = root / "scene"
-    report_path = root / "reconstruction-report.json"
-    command = [
-        sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "run_reconstruction.py"),
-        "--backend", backend, "--images", str(image_dir),
-        "--scene", str(scene_dir), "--quality", quality,
-        "--report", str(report_path),
-    ]
-    if backend == "colmap":
-        executable = os.environ.get("COLMAP_EXECUTABLE", "colmap")
-        command.extend(["--colmap-executable", executable])
     timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
     log_path = root / "worker.log"
     root.mkdir(parents=True, exist_ok=True)
+    if backend == "mapanything":
+        repository = os.environ.get("MAPANYTHING_REPO", "")
+        if not repository:
+            raise RuntimeError("Set MAPANYTHING_REPO to the MapAnything checkout on this worker.")
+        command = [
+            sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "run_mapanything_direct.py"),
+            "--images", str(image_dir), "--output", str(root / "mapanything"),
+            "--repository", repository,
+            "--python", os.environ.get("MAPANYTHING_PYTHON", "python"),
+            "--timeout-seconds", str(timeout),
+        ]
+        report_path = root / "mapanything" / "mapanything-report.json"
+        scene_relative = f"jobs/{job_id}/mapanything"
+    else:
+        command = [
+            sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "run_reconstruction.py"),
+            "--backend", backend, "--images", str(image_dir),
+            "--scene", str(root / "scene"), "--quality", quality,
+            "--report", str(root / "reconstruction-report.json"),
+        ]
+        if backend == "colmap":
+            command.extend(["--colmap-executable", os.environ.get("COLMAP_EXECUTABLE", "colmap")])
+        report_path = root / "reconstruction-report.json"
+        scene_relative = f"jobs/{job_id}/scene"
     try:
         with log_path.open("w", encoding="utf-8") as log:
             completed = runner(command, check=False, timeout=timeout, stdout=log,
@@ -130,19 +143,25 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
         if completed.returncode != 0:
             raise RuntimeError(f"{backend} process exited with code {completed.returncode}; inspect worker log.")
         if not report_path.is_file():
-            raise RuntimeError("Reconstruction process exited without a result report.")
+            raise RuntimeError(f"{backend} exited without a result report.")
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        if report.get("status") != "completed":
+        if backend == "mapanything":
+            glb = root / "mapanything" / "dense_mesh.glb"
+            if not glb.is_file() or glb.stat().st_size == 0:
+                raise RuntimeError("MapAnything report exists but dense_mesh.glb is missing.")
+        elif report.get("status") != "completed":
             raise RuntimeError("Reconstruction report did not confirm completion.")
         result = {
             "schema_version": 1, "job_id": job_id, "backend": backend,
-            "image_count": image_count, "scene_relative_path": f"jobs/{job_id}/scene",
-            "report_relative_path": f"jobs/{job_id}/reconstruction-report.json",
+            "image_count": image_count, "scene_relative_path": scene_relative,
+            "report_relative_path": f"jobs/{job_id}/mapanything/mapanything-report.json" if backend == "mapanything" else f"jobs/{job_id}/reconstruction-report.json",
             "log_relative_path": f"jobs/{job_id}/worker.log",
             "completed_at": now(),
-            "note": "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
+            "note": "Dense MapAnything GLB; inspect geometry and validate dimensions before fabrication." if backend == "mapanything" else "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
         }
-        _set_job(job_id, "completed", "Reconstruction process completed; inspect the scene and report before mesh export.",
+        if backend == "mapanything":
+            result["glb_relative_path"] = f"jobs/{job_id}/mapanything/dense_mesh.glb"
+        _set_job(job_id, "completed", "Reconstruction process completed; inspect its output and validate dimensions.",
                  result_json=json.dumps(result, indent=2))
         return result
     except subprocess.TimeoutExpired:
@@ -151,7 +170,6 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
     except Exception as exc:
         _set_job(job_id, "failed", f"{type(exc).__name__}: {exc}")
         raise
-
 
 def process_once(*, timeout_seconds: int = 6 * 60 * 60, runner: Callable = subprocess.run) -> dict | None:
     job = claim_next_job()
