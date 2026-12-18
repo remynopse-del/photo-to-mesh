@@ -367,3 +367,15 @@ python src/run_reconstruction.py --backend colmap \\
 The runner uses separate processes, rejects non-empty output folders, and
 checks that a sparse reconstruction was produced. See
 [`docs/GEOMETRY_BACKEND_RUNNER.md`](docs/GEOMETRY_BACKEND_RUNNER.md).
+
+
+## Measured scale calibration
+
+Experimental reconstruction routes may recover shape without absolute scale. The
+new `src/scale_calibration.py` utility applies a measured-distance calibration
+to a mesh, converts its coordinates to metres, checks agreement between multiple
+independent anchors, and writes a JSON audit sidecar. See
+[`docs/SCALE_CALIBRATION.md`](docs/SCALE_CALIBRATION.md) for the anchor format,
+assumptions, and CLI example. This step does not prove local shape accuracy or
+recover hidden surfaces; independent measurements and mesh inspection remain
+necessary.
