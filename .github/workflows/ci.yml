@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "studio/mobile-reference-workflow"]
   pull_request:
 
 jobs:
@@ -17,6 +18,8 @@ jobs:
         run: pip install ruff
       - name: Lint Python (ruff)
         run: ruff check .
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Lint shell scripts (shellcheck)
         run: shellcheck setup.sh run_gui.sh run_pipeline.sh routeB_2dgs/run_2dgs.sh
 
@@ -28,8 +31,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax-check all Python sources
-        run: python -m compileall -q app.py src routeA_photogrammetry routeB_2dgs routeC_feedforward space tests
+        run: python -m compileall -q app.py backend src routeA_photogrammetry routeB_2dgs routeC_feedforward space tests
       - name: Run unit tests
         run: |
-          pip install pytest numpy pillow
+          pip install pytest numpy pillow opencv-python-headless trimesh fastapi httpx python-multipart
           pytest tests/ -q

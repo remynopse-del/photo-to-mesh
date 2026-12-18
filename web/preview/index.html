@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151d">
+  <title>Mobile 3D Model Preview</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10151d; color: #edf2f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; display: flex; flex-direction: column; }
+    header { padding: max(16px, env(safe-area-inset-top)) 16px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    h1 { font-size: 1.05rem; margin: 0; font-weight: 650; }
+    .sub { color: #9aa8b8; font-size: .8rem; margin-top: 3px; }
+    main { flex: 1; display: flex; flex-direction: column; padding: 0 12px 12px; gap: 12px; }
+    .viewer-wrap { flex: 1; min-height: 52svh; border: 1px solid #293443; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #293747, #111923 72%); position: relative; }
+    model-viewer { width: 100%; height: 100%; min-height: 52svh; --poster-color: transparent; --progress-bar-color: #8ab4f8; }
+    .empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 28px; color: #aab7c6; pointer-events: none; }
+    .empty strong { color: #edf2f7; font-size: 1.05rem; margin-bottom: 8px; }
+    .toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    button, .file-label { min-height: 46px; border: 1px solid #35465a; border-radius: 12px; background: #1b2735; color: #edf2f7; display: inline-flex; justify-content: center; align-items: center; padding: 10px; font: inherit; font-size: .9rem; cursor: pointer; text-align: center; }
+    button:active, .file-label:active { background: #293b50; }
+    .primary { background: #254b78; border-color: #426f9f; }
+    input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+    .details { border: 1px solid #293443; border-radius: 12px; padding: 12px; background: #151e29; min-height: 62px; }
+    #filename { font-size: .9rem; overflow-wrap: anywhere; }
+    #status { color: #9aa8b8; font-size: .78rem; margin-top: 4px; }
+    footer { color: #7f8da0; font-size: .72rem; text-align: center; padding: 0 16px max(12px, env(safe-area-inset-bottom)); }
+    @media (min-width: 760px) { main { max-width: 1100px; width: 100%; margin: 0 auto; } .viewer-wrap, model-viewer { min-height: 68svh; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>3D Model Preview</h1>
+      <div class="sub">Private local GLB viewer · touch controls</div>
+    </div>
+    <label class="file-label primary" for="model-file">Open GLB</label>
+    <input id="model-file" type="file" accept=".glb,model/gltf-binary">
+  </header>
+  <main>
+    <section class="viewer-wrap" aria-label="Interactive 3D model">
+      <model-viewer id="viewer" camera-controls touch-action="pan-y"
+        environment-image="neutral" shadow-intensity="1" exposure="1"
+        interaction-prompt="none" loading="eager" reveal="auto">
+      </model-viewer>
+      <div class="empty" id="empty">
+        <strong>Open a GLB model</strong>
+        Choose a reconstruction exported by the studio. Drag to orbit, pinch to zoom and use two fingers to pan.
+      </div>
+    </section>
+    <div class="toolbar">
+      <button id="reset" type="button">Reset view</button>
+      <button id="rotate" type="button" aria-pressed="false">Auto rotate</button>
+      <button id="fullscreen" type="button">Full screen</button>
+    </div>
+    <section class="details" aria-live="polite">
+      <div id="filename">No model selected</div>
+      <div id="status">Models are opened locally in this browser; files are not uploaded.</div>
+    </section>
+  </main>
+  <footer>GLB only · No account · No upload · Requires internet to load the model-viewer component</footer>
+  <script>
+    const input = document.querySelector('#model-file');
+    const viewer = document.querySelector('#viewer');
+    const empty = document.querySelector('#empty');
+    const filename = document.querySelector('#filename');
+    const status = document.querySelector('#status');
+    const rotate = document.querySelector('#rotate');
+    let currentUrl = null;
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.glb')) {
+        status.textContent = 'Please select a binary .glb file.';
+        input.value = '';
+        return;
+      }
+      const nextUrl = URL.createObjectURL(file);
+      const previousUrl = currentUrl;
+      currentUrl = nextUrl;
+      viewer.src = nextUrl;
+      filename.textContent = file.name + ' · ' + (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+      status.textContent = 'Loading model…';
+      empty.hidden = true;
+      viewer.addEventListener('load', () => {
+        status.textContent = 'Model loaded. Orbit, pan and zoom with touch gestures.';
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+      }, { once: true });
+      viewer.addEventListener('error', () => {
+        status.textContent = 'Could not load this GLB. Check the file and its glTF validation report.';
+      }, { once: true });
+    });
+
+    document.querySelector('#reset').addEventListener('click', () => {
+      viewer.cameraOrbit = '0deg 75deg 105%';
+      viewer.cameraTarget = 'auto auto auto';
+    });
+
+    rotate.addEventListener('click', () => {
+      viewer.autoRotate = !viewer.autoRotate;
+      rotate.setAttribute('aria-pressed', String(viewer.autoRotate));
+      rotate.textContent = viewer.autoRotate ? 'Stop rotation' : 'Auto rotate';
+    });
+
+    document.querySelector('#fullscreen').addEventListener('click', async () => {
+      const target = document.querySelector('.viewer-wrap');
+      try {
+        if (!document.fullscreenElement) await target.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (_) {
+        status.textContent = 'Full screen is not available in this browser.';
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+    });
+  </script>
+</body>
+</html>

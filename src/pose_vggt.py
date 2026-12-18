@@ -56,6 +56,13 @@ def main() -> None:
                     help="keep points above this confidence percentile (0-100)")
     ap.add_argument("--max-points", type=int, default=500_000)
     args = ap.parse_args()
+    if not 0 <= args.conf <= 100:
+        ap.error("--conf must be between 0 and 100")
+    if args.max_points < 1:
+        ap.error("--max-points must be at least 1")
+    scene_path = Path(args.scene).expanduser().resolve()
+    if scene_path.exists() and any(scene_path.iterdir()):
+        ap.error(f"Refusing to overwrite non-empty scene folder: {scene_path}")
 
     import torch
     from vggt.models.vggt import VGGT
@@ -64,6 +71,19 @@ def main() -> None:
 
     device = pick_device()
     paths = list_images(args.images)
+    if args.masks:
+        mask_root = Path(args.masks).expanduser()
+        if not mask_root.is_dir():
+            raise NotADirectoryError(mask_root)
+        missing = [mask_root / (Path(path).stem + ".png") for path in paths
+                   if not (mask_root / (Path(path).stem + ".png")).is_file()]
+        if missing:
+            preview = ", ".join(str(path) for path in missing[:5])
+            extra = f" (and {len(missing) - 5} more)" if len(missing) > 5 else ""
+            raise FileNotFoundError(
+                f"Missing {len(missing)} mask file(s); refusing to start VGGT and "
+                f"silently discard unmasked views: {preview}{extra}"
+            )
     print(f"VGGT on {len(paths)} images ({device}) ...")
 
     model = VGGT.from_pretrained("facebook/VGGT-1B").to(device).eval()
@@ -92,11 +112,21 @@ def main() -> None:
     masks = None
     if args.masks:
         masks = np.zeros((len(paths), H, W), bool)
+        missing_masks = []
         for i, p in enumerate(paths):
             mp = Path(args.masks) / (Path(p).stem + ".png")
-            if mp.exists():
-                m = np.array(Image.open(mp).convert("L").resize((W, H), Image.NEAREST))
-                masks[i] = m > 127
+            if not mp.is_file():
+                missing_masks.append(str(mp))
+                continue
+            m = np.array(Image.open(mp).convert("L").resize((W, H), Image.NEAREST))
+            masks[i] = m > 127
+        if missing_masks:
+            preview = ", ".join(missing_masks[:5])
+            extra = f" (and {len(missing_masks) - 5} more)" if len(missing_masks) > 5 else ""
+            raise FileNotFoundError(
+                f"Missing {len(missing_masks)} mask file(s); refusing to silently discard "
+                f"unmasked views: {preview}{extra}"
+            )
 
     # --- cameras.txt (PINHOLE) + images.txt ---
     with open(sparse / "cameras.txt", "w") as fc, open(sparse / "images.txt", "w") as fi:

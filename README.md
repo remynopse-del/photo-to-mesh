@@ -139,6 +139,41 @@ right size (it imports 100× too big). That's why the GLB unit is not a choice:
 > upright (height along Y) and can be mislabeled if it was photographed lying down —
 > the *scaling itself* (via `tallest`) is unaffected.
 
+## Mobile Reference Studio development workflow
+
+The `studio/mobile-reference-workflow` branch adds a safe, separate ingestion and reconstruction handoff path without changing the existing GUI or legacy `run_pipeline.sh` behavior.
+
+- [Mobile Studio architecture and roadmap](docs/MOBILE_STUDIO_PLAN.md)
+- [Multi-video ingestion, manifest review, and reconstruction handoff](docs/REFERENCE_INGESTION.md)
+- `src/reference_ingest.py` — isolate multiple video clips into a job folder and create a traceable frame manifest.
+- `src/prepare_reconstruction.py` — explicitly promote reviewed frames into a reconstruction input folder.
+- `src/run_colmap.py` — optional classical COLMAP baseline on a separately provisioned worker.
+- `src/import_recon_bundle.py` — import pose-, intrinsics-, timestamp- and optional depth-aware bundles from the forked 3d-recon Android capture app.
+- `src/fuse_recon_depth.py` — fuse the imported ARCore 16-bit millimetre depth maps through their calibrated camera poses into a metric PLY point cloud.
+- [Fork integration matrix](docs/FORK_INTEGRATION_MATRIX.md) — roles, boundaries, licenses and next integration priorities for all current forks.
+
+Example:
+
+```bash
+python src/reference_ingest.py front.mp4 back.mp4 --photos detail.jpg top.png --job-id object_001
+python src/prepare_reconstruction.py data/jobs/object_001/manifest.json --all-selected
+python src/pose_vggt.py \
+  --images data/jobs/object_001/reconstruction_input/images \
+  --scene data/jobs/object_001/scene
+```
+
+This is a worker-side developer workflow, not yet an Android app or hosted service. The phone UI, photo-folder ingestion, persistent job queue, and automatic reconstruction router remain future work.
+
+For a 3d-recon Android capture, pull its `bundle_<uuid>` directory from the phone and import it before frame review:
+
+```bash
+python src/import_recon_bundle.py --bundle data/captures/bundle_<uuid> --job-id room_001 --output data/jobs
+python src/reference_quality.py data/jobs/room_001/manifest.json
+python src/prepare_reconstruction.py data/jobs/room_001/manifest.json --all-selected
+```
+
+The importer preserves sensor poses, intrinsics, optional depth maps and capture measurements. It rejects mirrored/invalid poses and marks frames after a tracking relocalization as unselected because their coordinate frame may have changed. The current VGGT/COLMAP image pipeline still does not consume those pose/depth priors; this is a safe import and evidence-preservation step, not sensor-fused reconstruction. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md). The separate depth-fusion worker does consume the supplied depth, intrinsics and poses to build a metric point cloud: `python src/fuse_recon_depth.py --manifest data/jobs/room_001/manifest.json --output data/jobs/room_001/arcore_depth_cloud.ply --stride 2 --voxel-size-m 0.01`. See [ARCore depth fusion](docs/ARCORE_DEPTH_FUSION.md).
+
 ## CLI (no GUI)
 
 ```bash
@@ -298,3 +333,217 @@ Built on [Hunyuan3D](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1),
 [VGGT](https://github.com/facebookresearch/vggt),
 [2D Gaussian Splatting](https://github.com/hbb1/2d-gaussian-splatting), and
 [Gradio](https://www.gradio.app/).
+
+
+## Mobile reference capture preflight
+
+The development branch also includes a multi-source ingestion and review handoff:
+
+1. Ingest multiple video clips and still photos into an isolated job manifest.
+2. Inspect selected/rejected frames and their sharpness/timestamp metadata.
+3. Run a capture preflight report before reconstruction:
+
+```bash
+python src/reference_quality.py data/jobs/chair_scan_01/manifest.json \
+  --min-frames 8 --max-gap 3.0 --output data/jobs/chair_scan_01/quality_report.json
+```
+
+4. Promote reviewed frames with `src/prepare_reconstruction.py`, then run the
+   optional COLMAP wrapper or an existing learned reconstruction route.
+
+The preflight reports capture metadata, not geometric accuracy. Inspect all
+sides and important details manually; no metadata-only check can prove full
+viewpoint coverage or reveal occluded surfaces. See
+[`docs/REFERENCE_INGESTION.md`](docs/REFERENCE_INGESTION.md) and
+[`docs/REFERENCE_QUALITY.md`](docs/REFERENCE_QUALITY.md).
+
+
+Backend selection and model-specific limitations are documented in
+[`docs/RECONSTRUCTION_BACKEND_MATRIX.md`](docs/RECONSTRUCTION_BACKEND_MATRIX.md).
+
+
+## Geometry backend runner
+
+Once the ingestion manifest has been reviewed and frames promoted, the new
+runner provides one explicit entry point for the two current geometry engines:
+
+```bash
+python src/run_reconstruction.py --backend vggt \\
+  --images data/jobs/scan_01/reconstruction_input/images \\
+  --scene data/jobs/scan_01/scenes/vggt
+
+python src/run_reconstruction.py --backend colmap \\
+  --images data/jobs/scan_01/reconstruction_input/images \\
+  --scene data/jobs/scan_01/scenes/colmap --quality HIGH
+```
+
+The runner uses separate processes, rejects non-empty output folders, and
+checks that a sparse reconstruction was produced. See
+[`docs/GEOMETRY_BACKEND_RUNNER.md`](docs/GEOMETRY_BACKEND_RUNNER.md).
+
+
+## Measured scale calibration
+
+Experimental reconstruction routes may recover shape without absolute scale. The
+new `src/scale_calibration.py` utility applies a measured-distance calibration
+to a mesh, converts its coordinates to metres, checks agreement between multiple
+independent anchors, and writes a JSON audit sidecar. See
+[`docs/SCALE_CALIBRATION.md`](docs/SCALE_CALIBRATION.md) for the anchor format,
+assumptions, and CLI example. This step does not prove local shape accuracy or
+recover hidden surfaces; independent measurements and mesh inspection remain
+necessary.
+
+## Mesh integrity checks
+
+Use `python src/mesh_quality.py path/to/asset.glb` to inspect watertightness,
+face winding, disconnected components, degenerate and duplicate triangles,
+bounds, surface area, and valid volume. Open surfaces are allowed by default;
+pass `--require-watertight` for outputs that must be closed solids. See
+[`docs/MESH_QUALITY.md`](docs/MESH_QUALITY.md). This is an integrity screen,
+not proof of dimensional or shape accuracy.
+
+
+## Point-cloud alignment
+
+Use `python src/pointcloud_alignment.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to refine a roughly aligned source scan against a target with Open3D ICP. The tool records the rigid transform, overlap fitness and inlier RMSE in an audit sidecar. It does not estimate scale; calibrate separately. See [`docs/POINTCLOUD_ALIGNMENT.md`](docs/POINTCLOUD_ALIGNMENT.md).
+
+
+## Multiway scan registration
+
+When multiple overlapping scans have pairwise source-to-target transforms, combine them with `python src/multiway_registration.py --manifest data/jobs/scan/posegraph.json --output data/jobs/scan/merged.ply`. The Open3D pose-graph optimizer refines all scan poses together, handles uncertain loop-closure edges, and writes a merged voxel-downsampled cloud plus a JSON audit. It requires a connected graph of supplied pairwise transforms; it does not discover matches or correct scale. See [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
+
+
+## Global and multiway point-cloud registration
+
+For scans without a known initial pose, use `python src/global_pointcloud_registration.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to estimate a coarse FPFH/RANSAC transform and refine it with ICP. Add reviewed pairwise transforms to a connected graph, then run `python src/multiway_registration.py --manifest posegraph.json --output merged.ply` to optimize all scan poses together. Both stages write audit sidecars and preserve the distinction between rigid alignment and metric scale. See [`docs/GLOBAL_POINTCLOUD_REGISTRATION.md`](docs/GLOBAL_POINTCLOUD_REGISTRATION.md) and [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
+
+
+## Automated scan-set registration
+
+For a set of overlapping point clouds, `src/register_scan_set.py` now connects global pairwise registration to multiway pose-graph optimization. It registers adjacent scans, optionally attempts explicitly listed loop closures, rejects weak pairwise matches, and preserves pairwise artifacts for review:
+
+    python src/register_scan_set.py \\
+      --manifest data/jobs/room/scans.json \\
+      --output data/jobs/room/merged.ply \\
+      --voxel-size 0.02 --min-fitness 0.15
+
+See [`docs/SCAN_SET_REGISTRATION.md`](docs/SCAN_SET_REGISTRATION.md). Loop closures are user-specified rather than guessed; all alignment remains rigid and requires separate measured scale calibration.
+
+ 
+## Optional GPU model adapters
+
+The branch now includes worker-side adapters for the other existing model forks:
+
+- src/run_trellis2.py: single-image textured GLB generation with TRELLIS.2 (Linux/NVIDIA GPU; upstream documents at least 24 GB VRAM).
+- src/run_sam3d_objects.py: single-image Gaussian-splat PLY generation (upstream documents at least 32 GB VRAM, gated checkpoint access, and a separate SAM License).
+- src/run_nerfstudio_export.py: point-cloud, TSDF, or Poisson export from an already trained Nerfstudio config.
+
+See docs/OPTIONAL_MODEL_ADAPTERS.md. These are optional cloud-worker integrations, not Android dependencies. SAM 3D output is a Gaussian-splat PLY, not a normal mesh or XYZ point cloud; TRELLIS.2 single-image output is generative and not metric. Preserve backend provenance and run scale/mesh QA where appropriate.
+
+ 
+## Unified asset validation
+
+Run the read-only capture, scale, and mesh-integrity report after reconstruction:
+
+    python src/asset_validation_report.py --manifest data/jobs/chair/manifest.json --asset data/jobs/chair/chair_scaled.glb --scale-report data/jobs/chair/chair_scaled.glb.scale.json --output data/jobs/chair/validation.json
+
+Without a valid metre scale sidecar, the report remains review-required. A clean report is a gate for human review, not proof of geometric accuracy. See docs/ASSET_VALIDATION_REPORT.md.
+
+## TripoSR worker adapter
+
+The optional TripoSR adapter invokes the official single-image CLI and exports GLB or OBJ from a separately installed GPU worker. See docs/TRIPOSR_ADAPTER.md. TripoSR is a generative single-view route; use multi-view geometry and measured calibration when dimensional accuracy matters.
+
+
+## ARCore SessionBundle depth import
+
+The `3d-recon` phone capture fork can be imported with `python src/import_recon_bundle.py --bundle data/captures/session --job-id room_001`. Its selected depth frames can be back-projected into a metre-coordinate PLY with `python src/fuse_recon_depth.py --manifest data/jobs/room_001/manifest.json --output data/jobs/room_001/depth_cloud.ply`. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md) and [depth-fusion guide](docs/ARCORE_DEPTH_FUSION.md). This produces a point cloud, not a mesh, and does not remove ARCore drift.
+
+## VideoIMUCapture sensor metadata
+
+The separate VideoIMUCapture fork records MP4 plus a protobuf3 stream of camera-frame and IMU samples. The vendored upstream schema is `proto/videoimu/recording.proto`. Compile it with grpcio-tools, then run `src/import_videoimu_metadata.py` to create a validated JSON audit of camera intrinsics, OIS/DVS state, exposure/focus metadata, IMU samples and timestamp-neighbour diagnostics. See [the adapter guide](docs/VIDEOIMU_METADATA_IMPORT.md). This does not invent camera poses or yet align protobuf frame numbers to sampled MP4 frames.
+
+
+## Separate 3d-recon DA3 worker
+
+For the fork's newer depth-edge filtering, frame-aware voxel fusion and optional SAM segment alignment, run the separate worker checkout through `src/run_3drecon_cloud.py`. It converts the worker's packed XYZ/RGB output into a standard PLY and records the original worker metadata:
+
+```bash
+python src/run_3drecon_cloud.py \
+  --bundle /path/to/session_bundle \
+  --recon-repo /path/to/3d-recon \
+  --python /path/to/3d-recon/.venv/bin/python \
+  --output data/jobs/room_001/da3_cloud.ply \
+  --variant small --max-points 900000
+```
+
+Generate a SAM segment cache from the same capture in the 3d-recon checkout, then pass it with `--segments`. The adapter explicitly disables implicit cached-segment discovery when no path is supplied, preventing masks from an older scan from being applied accidentally. See [the worker guide](docs/3D_RECON_WORKER.md). The 3d-recon checkout is AGPL-3.0 and remains a separate runtime.
+
+ARCore relocalization now creates separate coordinate-segment IDs. Relocalizing and limited-tracking frames are not promoted by default; depth fusion refuses to mix multiple segments and accepts `--segment-id` to export each one separately. Separate exports still require validated registration before merging.
+
+
+### VideoIMUCapture synchronized video metadata
+
+The forked VideoIMUCapture writer has now been inspected: it associates Camera2
+metadata to encoded MP4 samples using the encoder output-frame counter and a
+10-microsecond timestamp join. The new
+[src/associate_videoimu_frames.py](src/associate_videoimu_frames.py) adapter
+uses that verified frame counter to map metadata to decoded frames, then
+checks MP4 presentation-timestamp consistency after estimating a constant
+clock-origin offset. It refuses invalid indices and reports frames without
+metadata. See [the frame-association guide](docs/VIDEOIMU_FRAME_ASSOCIATION.md).
+This requires the original, untrimmed paired MP4 and ffprobe; it does not
+integrate IMU samples into camera poses.
+
+
+### VideoIMUCapture IMU quality audit
+
+[src/analyze_videoimu_imu.py](src/analyze_videoimu_imu.py) audits raw IMU sample
+cadence, timestamp gaps, advertised-versus-measured rate, Android accuracy
+flags, per-axis vector statistics, and Allan deviation when sampling is
+sufficiently uniform. It does not integrate sensor values into poses or
+invent calibrated noise parameters. See
+[the IMU quality guide](docs/VIDEOIMU_IMU_QUALITY.md).
+
+
+ARCore raw-depth confidence is also preserved when a SessionBundle includes a per-keyframe `depth_confidence` (or `confidence`) PNG. Use `--min-confidence 128` in `src/fuse_recon_depth.py` to filter low-confidence samples; this requires aligned confidence images for all selected depth frames.
+
+### Conservative GLB packaging
+
+`src/optimize_glb.py` wraps the forked glTF-Transform CLI with geometry simplification, quantization, mesh compression, welding and scene flattening disabled by default. It validates the candidate GLB before publishing it. Lossy WebP texture compression is an explicit opt-in with `--webp`. See [docs/GLB_OPTIMIZATION.md](docs/GLB_OPTIMIZATION.md).
+
+### Strata:3D capture import
+
+`src/import_strata_capture.py` imports Strata:3D capture folders and ZIP exports, supporting both CameraX v2 photo datasets and ARCore v1 pose/depth/confidence datasets. Version 2 preserves orientation metadata without inventing camera poses; version 1 converts raw `.d16`/`.c8` payloads into the existing depth-fusion input format. See [docs/STRATA_CAPTURE_IMPORT.md](docs/STRATA_CAPTURE_IMPORT.md).
+
+### Mobile GLB preview
+
+A phone-friendly local GLB viewer is available at [web/preview](web/preview/) using the forked Model Viewer component. It supports touch orbit/pan/zoom, reset, optional auto-rotation and full-screen. The GLB stays local in the browser; only the viewer component is loaded from Google's CDN. See [docs/MOBILE_PREVIEW.md](docs/MOBILE_PREVIEW.md).
+
+## Mobile 3D Studio UI
+
+A phone-first browser studio prototype is available at [web/studio](web/studio/). It provides an overview/library, capture-mode selection, local photo/video/ZIP selection and review cards, local project drafts, a touch-enabled local GLB workspace, and responsive desktop/mobile navigation. It is explicitly a UI prototype: reconstruction, uploads, GPU jobs and exports are not yet connected. See [docs/MOBILE_STUDIO_UI.md](docs/MOBILE_STUDIO_UI.md) for its API integration contract and smoke-test checklist.
+
+
+## Persistent mobile studio API
+
+A first FastAPI backend is available in [backend/studio_api.py](backend/studio_api.py). It persists projects and asset metadata, streams and hashes uploads to storage outside the web root, and exposes project/asset/job status endpoints. Reconstruction jobs are queued for the separate worker and expose actual queued/running/completed/failed states; no GPU progress is simulated. See [docs/STUDIO_API.md](docs/STUDIO_API.md) for local startup, API routes, security requirements, and worker integration boundaries.
+
+
+## Mobile studio worker
+
+The API can now queue still-photo and video-based reconstruction jobs. Start the API and a separate worker against the same `STUDIO_DATA_ROOT`:
+
+```bash
+STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data uvicorn backend.studio_api:app --host 127.0.0.1 --port 8000
+STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data python -m backend.worker
+```
+
+The worker supports COLMAP and VGGT sparse reconstruction, a direct MapAnything multi-view route that produces a dense GLB using the Apache-licensed checkpoint, and a TripoSR single-image generative GLB route. COLMAP/VGGT/MapAnything accept at least two supported still photos or one video clip; TripoSR accepts one still photo. It records actual queued/running/completed/failed states, captures a log and applies a process timeout. Configure the corresponding engine environment on the worker. Video uploads are sampled with the existing FFmpeg ingestion pipeline and promoted through its manifest; depth fusion, TRELLIS.2/SAM 3D jobs, scale calibration and fabrication-validated export remain separate stages. Install FFmpeg/ffprobe on the worker for video projects. Do not expose tokenless development mode outside loopback; use the authentication and TLS guidance in [docs/STUDIO_API.md](docs/STUDIO_API.md).
+
+
+## MapAnything direct multi-view adapter
+
+The worker offers a direct `mapanything` route using the existing `remynopse-del/map-anything` fork's `scripts/demo_colmap.py` interface. It runs the `facebook/map-anything-apache` checkpoint and requests both the COLMAP-format export and `dense_mesh.glb`. The adapter loads the GLB with Trimesh and checks that it contains finite, non-empty geometry before exposing a download. Configure `MAPANYTHING_REPO` and `MAPANYTHING_PYTHON` on the worker. This route does not require a prior COLMAP run; it is a separate feed-forward multi-view path. The generated GLB is a reconstruction result, not a fabrication-certified mesh: verify scale, occlusions, topology and thin features.
+
+
+For TripoSR, configure `TRIPOSR_REPO` and `TRIPOSR_PYTHON`; this route accepts one still photo and produces a plausible, normalized-space AI mesh. It is not metric and unseen surfaces are inferred, so use multi-view reconstruction for accurate dimensions.
