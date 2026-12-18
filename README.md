@@ -347,3 +347,23 @@ viewpoint coverage or reveal occluded surfaces. See
 
 Backend selection and model-specific limitations are documented in
 [`docs/RECONSTRUCTION_BACKEND_MATRIX.md`](docs/RECONSTRUCTION_BACKEND_MATRIX.md).
+
+
+## Geometry backend runner
+
+Once the ingestion manifest has been reviewed and frames promoted, the new
+runner provides one explicit entry point for the two current geometry engines:
+
+```bash
+python src/run_reconstruction.py --backend vggt \\
+  --images data/jobs/scan_01/reconstruction_input/images \\
+  --scene data/jobs/scan_01/scenes/vggt
+
+python src/run_reconstruction.py --backend colmap \\
+  --images data/jobs/scan_01/reconstruction_input/images \\
+  --scene data/jobs/scan_01/scenes/colmap --quality HIGH
+```
+
+The runner uses separate processes, rejects non-empty output folders, and
+checks that a sparse reconstruction was produced. See
+[`docs/GEOMETRY_BACKEND_RUNNER.md`](docs/GEOMETRY_BACKEND_RUNNER.md).
