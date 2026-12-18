@@ -48,7 +48,7 @@ def test_claim_is_atomic_and_only_claims_queued(monkeypatch, tmp_path):
 
 def test_worker_stages_only_image_assets(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path)
-    _, jid = _project_with_images(tmp_path)
+    pid, jid = _project_with_images(tmp_path)
     image_dir, count = worker._stage_images(pid, jid)
     assert count == 2
     assert len(list(image_dir.iterdir())) == 2
