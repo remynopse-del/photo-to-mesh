@@ -53,3 +53,11 @@ Do not put GPU credentials or model weights in the browser. Uploads should be re
 - No camera live preview, frame extraction, blur scoring, upload endpoint, reconstruction job, or real export is wired yet.
 - Local draft metadata uses browser storage and is not synced between devices.
 - Model Viewer is loaded from Google's CDN; a production/offline build should vendor a pinned reviewed package.
+
+## Interaction-pattern references
+
+- [Polycam getting started](https://learn.poly.cam/hc/en-us/articles/39279656782996-Getting-Started-with-Polycam): library, capture modes, guided capture, editing and export.
+- [RealityScan Mobile step-by-step](https://dev.epicgames.com/documentation/realityscan-mobile/realityscan-step-by-step-guide): project creation, capture control, review, reconstruction-region setup, processing and project status.
+- [KIRI Engine Photo Scan](https://www.kiriengine.app/features/photo-scan): photo-based capture, mesh editing and output-quality controls.
+
+These are workflow references, not claims of feature parity. This prototype intentionally avoids copying proprietary UI artwork or claiming cloud reconstruction capabilities it does not have.
