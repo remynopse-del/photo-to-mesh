@@ -49,3 +49,8 @@ they solve different problems and produce different output guarantees.
 ## Implementation status
 
 The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, FPFH/RANSAC global pairwise registration, and multiway pose-graph optimization. SAM 3D, TRELLIS.2, and Nerfstudio remain researched GPU-worker routes without project adapters yet. Global pairwise registration can estimate transforms for difficult scan pairs; the multiway optimizer consumes reviewed pairwise transforms. Automated pair selection, a mobile visual review interface, and direct adapters for SAM 3D/TRELLIS.2/Nerfstudio remain future work.
+
+
+## Scan-set registration stage
+
+`src/register_scan_set.py` connects the FPFH/RANSAC + ICP pairwise registration stage to the multiway pose-graph optimizer. It attempts adjacent scan pairs and optional user-declared loop closures, rejects low-fitness edges, and preserves pairwise outputs plus a scan-set audit. It does not infer overlap, estimate scale, or replace visual review. See [`docs/SCAN_SET_REGISTRATION.md`](SCAN_SET_REGISTRATION.md).
