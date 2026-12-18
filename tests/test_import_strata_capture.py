@@ -109,7 +109,8 @@ def test_skips_damaged_jsonl_line_and_reports_warning(tmp_path):
         stream.write("{damaged json\n")
     result = import_strata_capture(source, tmp_path / "job")
     assert len(result["frames"]) == 1
-    assert result["warnings"] == ["skipped_damaged_frames_jsonl_line_2"]
+    assert "skipped_damaged_frames_jsonl_line_2" in result["warnings"]
+    assert "camera_poses_are_not_present_in_strata_v2_and_must_be_estimated_from_images" in result["warnings"]
 
 
 def test_rejects_zip_slip_frame_path(tmp_path):
