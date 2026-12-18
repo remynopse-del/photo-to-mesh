@@ -6,13 +6,13 @@ they solve different problems and produce different output guarantees.
 
 | Backend | Best role | Input | Typical output | Current role |
 |---|---|---|---|---|
-| COLMAP | Geometrically consistent multi-view reconstruction | Reviewed overlapping photos/frames | Camera poses, sparse/dense point clouds, workspace | Optional classical geometry baseline |
+| COLMAP (fork present) | Geometrically consistent multi-view reconstruction | Reviewed overlapping photos/frames | Camera poses, sparse/dense point clouds, workspace | CLI wrapper implemented; external binary required |
 | VGGT (existing route) | Fast learned multi-view geometry and camera estimation | Multiple views | Camera poses, depth/point maps | Learned geometry candidate |
-| SAM 3D Objects (existing fork) | Single-image object reconstruction in clutter/occlusion | Image + object mask | 3D object representation; example exports Gaussian splat PLY | Single-view fallback / object extraction |
+| SAM 3D Objects (fork present) | Single-image object reconstruction in clutter/occlusion | Image + object mask | 3D object representation; example exports Gaussian-splat PLY | Research/worker route; adapter not yet implemented |
 | Hunyuan3D-2.1 / 2mv (existing photo-to-mesh engine) | Generative shape creation from one or several named views | Image or 1–4 named views | Mesh; optional generated materials | Main generative asset route |
-| TRELLIS.2 (existing fork) | High-detail image-to-3D with rich material attributes and complex topology | Image | Textured mesh / PBR attributes | High-quality generative route when GPU is available |
-| Nerfstudio (existing fork) | Capturable scene representation and interactive NeRF workflows | Multi-view images/video-derived frames | NeRF renderable scene; export depends on method | Environment/scene reconstruction route, not default object mesh route |
-| MapAnything (candidate, not yet forked) | Unified metric multi-view geometry and depth/camera inference | Multiple images, optionally calibration/poses/depth | Metric geometry, camera and depth outputs | Future geometry adapter candidate |
+| TRELLIS.2 (fork present) | High-detail image-to-3D with rich material attributes and complex topology | Image | Textured mesh / PBR attributes | Research/worker route; adapter not yet implemented |
+| Nerfstudio (fork present) | Capturable scene representation and interactive NeRF workflows | Multi-view images/video-derived frames | NeRF renderable scene; export depends on method | Research/worker route; adapter not yet implemented |
+| MapAnything (fork present) | Unified metric multi-view geometry and depth/camera inference | Multiple images, optionally calibration/poses/depth | Metric geometry, camera and depth outputs; COLMAP-to-GLB demo | Adapter implemented for COLMAP staging and GLB export |
 
 ## Routing rules
 
