@@ -493,3 +493,13 @@ clock-origin offset. It refuses invalid indices and reports frames without
 metadata. See [the frame-association guide](docs/VIDEOIMU_FRAME_ASSOCIATION.md).
 This requires the original, untrimmed paired MP4 and ffprobe; it does not
 integrate IMU samples into camera poses.
+
+
+### VideoIMUCapture IMU quality audit
+
+[src/analyze_videoimu_imu.py](src/analyze_videoimu_imu.py) audits raw IMU sample
+cadence, timestamp gaps, advertised-versus-measured rate, Android accuracy
+flags, per-axis vector statistics, and Allan deviation when sampling is
+sufficiently uniform. It does not integrate sensor values into poses or
+invent calibrated noise parameters. See
+[the IMU quality guide](docs/VIDEOIMU_IMU_QUALITY.md).
