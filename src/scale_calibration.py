@@ -115,13 +115,19 @@ def scale_asset(
         raise ValueError("Input and output paths must be different")
     if not target.suffix:
         raise ValueError("Output path must have a supported mesh extension")
+    sidecar = target.with_suffix(target.suffix + ".scale.json")
+    if target.exists() or sidecar.exists():
+        raise FileExistsError(f"Refusing to overwrite calibrated output or sidecar: {target}")
+    scale_factor = calibration.get("scale_factor")
+    if not isinstance(scale_factor, (int, float)) or not math.isfinite(scale_factor) or scale_factor <= 0:
+        raise ValueError("calibration scale_factor must be positive and finite")
     target.parent.mkdir(parents=True, exist_ok=True)
 
     geometry = trimesh.load(source, force="scene", process=False)
     if isinstance(geometry, trimesh.Scene):
         if not geometry.geometry:
             raise ValueError("Input scene contains no geometry")
-        geometry.apply_scale(float(calibration["scale_factor"]))
+        geometry.apply_scale(float(scale_factor))
         bounds = geometry.bounds
     else:  # defensive: force=scene normally returns a Scene
         geometry.apply_scale(float(calibration["scale_factor"]))
