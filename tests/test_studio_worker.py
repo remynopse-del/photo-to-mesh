@@ -136,3 +136,38 @@ def test_triposr_worker_accepts_one_photo_and_validates_glb(monkeypatch, tmp_pat
     assert result["image_count"] == 1
     assert result["glb_relative_path"].endswith("model.glb")
     assert result["geometry_validation"]["triangle_count"] > 0
+
+
+def test_worker_promotes_video_frames_through_ingestion_manifest(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    pid, jid = _project_with_images(tmp_path)
+    video_id = "video-asset"
+    video_name = video_id + ".mp4"
+    (tmp_path / "projects" / pid / "assets" / video_name).write_bytes(b"fake-video")
+    with studio_api.db() as conn:
+        conn.execute(
+            "INSERT INTO assets VALUES(?,?,?,?,?,?,?,?)",
+            (video_id, pid, "clip.mp4", video_name, "video", 10, "videohash", "2026-01-03T00:00:00Z"),
+        )
+        conn.commit()
+    def fake_runner(command, **kwargs):
+        if command[1].endswith("reference_ingest.py"):
+            output = Path(command[command.index("--output") + 1]) / command[command.index("--job-id") + 1]
+            frames = output / "frames"
+            frames.mkdir(parents=True)
+            (frames / "frame.jpg").write_bytes(b"selected-frame")
+            (output / "manifest.json").write_text(json.dumps({
+                "job_id": jid,
+                "frames": [{"selected": True, "output_path": "frames/frame.jpg"}],
+            }))
+        else:
+            output = Path(command[command.index("--output") + 1]) / "images"
+            output.mkdir(parents=True)
+            (output / "image_00001.jpg").write_bytes(b"frame-a")
+            (output / "image_00002.jpg").write_bytes(b"frame-b")
+        class Result:
+            returncode = 0
+        return Result()
+    image_dir, count = worker._stage_images(pid, jid, runner=fake_runner)
+    assert count == 2
+    assert len(list(image_dir.glob("*.jpg"))) == 2
