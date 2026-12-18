@@ -1,0 +1,59 @@
+# Form3D Studio API
+
+The first persistent backend boundary for the mobile studio lives in `backend/studio_api.py`.
+
+## Start locally
+
+Install the project and API dependencies:
+
+```bash
+python -m pip install -e .
+STUDIO_ALLOW_INSECURE=1 STUDIO_DATA_ROOT=./studio_data \
+  uvicorn backend.studio_api:app --host 127.0.0.1 --port 8000
+```
+
+Tokenless mode is intentionally restricted by configuration to an explicit development opt-in. Bind to loopback only. For a deployment, set a strong `STUDIO_API_TOKEN`, use HTTPS at a trusted reverse proxy, and send the token from a trusted client or proxy. Do not embed the token in the browser UI.
+
+## API
+
+- `GET /api/v1/health` — liveness.
+- `POST /api/v1/projects` — create a project.
+- `GET /api/v1/projects` — list projects and asset counts.
+- `GET /api/v1/projects/{id}` — project summary and jobs.
+- `POST /api/v1/projects/{id}/assets` — multipart upload.
+- `GET /api/v1/projects/{id}/assets` — asset metadata.
+- `GET /api/v1/projects/{id}/assets/{asset_id}/download` — authorized asset download.
+- `POST /api/v1/projects/{id}/reconstruction-jobs` — create a worker-gated job record.
+- `GET /api/v1/jobs/{id}` — inspect job status.
+
+The current backend persists projects, assets and job records in SQLite. Asset bytes are stored outside the web root under `STUDIO_DATA_ROOT`. Filenames on disk are generated UUIDs; the original filename is metadata only. Uploads are streamed in 1 MiB chunks, SHA-256 hashed, size limited (512 MiB default), extension allowlisted, and checked against basic file signatures for JPEG/PNG/WebP/MP4/MOV/ZIP. Sensor sidecar extensions are accepted as opaque metadata and must be parsed by the relevant importer before use.
+
+ZIP bundles are stored but **not extracted by the API**. Pass them to a sandboxed importer after adding archive entry-count, expanded-size, path-traversal and symlink checks. Do not execute content from uploaded archives.
+
+## Job semantics (important)
+
+At present, a job record is created with `status=blocked` and a precise message if no worker is registered. No subprocess is started and no progress is fabricated. This is deliberate. A future worker service must claim jobs atomically, validate the project manifest, use a fixed adapter allowlist, write to a per-job output directory, record logs and provenance, and transition through explicit states (queued, running, failed, completed, cancelled). Heavy workers must run separately from the API process.
+
+The adapter names accepted by the API are `colmap`, `vggt`, `mapanything`, `triposr`, `trellis2`, and `sam3d`. Acceptance of a name does not mean that a worker or checkpoint is installed.
+
+## Security and deployment requirements before internet exposure
+
+- Configure authentication and TLS; tokenless mode is for loopback development only.
+- Add per-user/project authorization and quotas before multi-user use.
+- Add reverse-proxy request body limits, rate limits and upload timeouts.
+- Keep upload storage outside the web root and on a quota-controlled volume.
+- Add malware scanning and robust media decoding in an isolated worker.
+- Add resumable multipart/chunk upload for large mobile videos.
+- Add retention/deletion policy and backups for SQLite metadata.
+- Do not expose raw filesystem paths or worker logs to clients.
+- Keep model weights, credentials and GPU workers off the mobile client.
+
+## Tests
+
+`tests/test_studio_api.py` covers health, project creation, a valid JPEG signature, asset persistence, blocked job semantics and invalid image signatures. Run:
+
+```bash
+pytest tests/test_studio_api.py -q
+```
+
+The tests are committed but have not yet been executed in this environment. The CI workflow installs the API dependencies and will run the test suite when GitHub Actions starts a run.
