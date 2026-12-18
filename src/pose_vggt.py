@@ -92,11 +92,21 @@ def main() -> None:
     masks = None
     if args.masks:
         masks = np.zeros((len(paths), H, W), bool)
+        missing_masks = []
         for i, p in enumerate(paths):
             mp = Path(args.masks) / (Path(p).stem + ".png")
-            if mp.exists():
-                m = np.array(Image.open(mp).convert("L").resize((W, H), Image.NEAREST))
-                masks[i] = m > 127
+            if not mp.is_file():
+                missing_masks.append(str(mp))
+                continue
+            m = np.array(Image.open(mp).convert("L").resize((W, H), Image.NEAREST))
+            masks[i] = m > 127
+        if missing_masks:
+            preview = ", ".join(missing_masks[:5])
+            extra = f" (and {len(missing_masks) - 5} more)" if len(missing_masks) > 5 else ""
+            raise FileNotFoundError(
+                f"Missing {len(missing_masks)} mask file(s); refusing to silently discard "
+                f"unmasked views: {preview}{extra}"
+            )
 
     # --- cameras.txt (PINHOLE) + images.txt ---
     with open(sparse / "cameras.txt", "w") as fc, open(sparse / "images.txt", "w") as fi:
