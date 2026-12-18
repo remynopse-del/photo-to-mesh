@@ -1,6 +1,4 @@
 import json
-from pathlib import Path
-
 import pytest
 
 from src.prepare_reconstruction import prepare_reconstruction
