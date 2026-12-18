@@ -63,7 +63,12 @@ The tests are committed but have not yet been executed in this environment. The 
 ## Worker requirements
 
 - The API and worker must share the same `STUDIO_DATA_ROOT` and SQLite database.
-- Install COLMAP on the worker and set `COLMAP_EXECUTABLE` if its binary is not named `colmap`; VGGT requires its own Python environment and checkpoint access. For MapAnything, clone the user fork and set `MAPANYTHING_REPO=/path/to/map-anything` and `MAPANYTHING_PYTHON=/path/to/mapanything/python` (install its dependencies and use the Apache checkpoint). For TripoSR, set `TRIPOSR_REPO=/path/to/TripoSR` and `TRIPOSR_PYTHON=/path/to/triposr/python`. For TripoSR, set `TRIPOSR_REPO=/path/to/TripoSR`, `TRIPOSR_PYTHON=/path/to/triposr/python`, and optionally `TRIPOSR_MODEL_ID`, `TRIPOSR_DEVICE`.
-- Start only one worker per SQLite-backed data root for this initial implementation. The atomic claim prevents duplicate claims, but lease recovery, heartbeats, distributed worker coordination and cancellation are future hardening tasks.
-- Current worker input is two or more uploaded still images. Videos, ZIP bundles, depth maps and sensor metadata are not silently ignored or treated as still images.
+- Install COLMAP on the worker and set `COLMAP_EXECUTABLE` if its binary is not named `colmap`.
+- VGGT requires its own Python environment and accessible checkpoint.
+- MapAnything requires the user fork checkout plus `MAPANYTHING_REPO=/path/to/map-anything` and `MAPANYTHING_PYTHON=/path/to/mapanything/python`. Install its dependencies and use the Apache-2.0 checkpoint selected by the adapter.
+- TripoSR requires `TRIPOSR_REPO=/path/to/TripoSR` and `TRIPOSR_PYTHON=/path/to/triposr/python`; optionally set `TRIPOSR_MODEL_ID` and `TRIPOSR_DEVICE`.
+- Install FFmpeg and ffprobe for video jobs. Default sampling is 2 frames/second and at most 60 selected frames per clip; tune with `STUDIO_VIDEO_FPS` and `STUDIO_MAX_FRAMES_PER_CLIP`. Variable-frame-rate timestamps are estimated and may be approximate.
+- Multi-view jobs accept at least two JPG/JPEG/PNG still images or one video clip. TripoSR accepts one still image; it is generative and non-metric.
+- ZIP bundles are stored but not extracted by this worker. Depth maps and sensor metadata require their dedicated import/fusion routes and are not yet part of the worker job path.
+- Start only one worker per SQLite-backed data root for this initial implementation. Atomic claims prevent duplicate simultaneous claims, but lease recovery, heartbeats, distributed coordination and cancellation are future hardening tasks.
 - Worker logs and intermediate files stay in the job folder. Do not expose that folder directly as a public static directory.
