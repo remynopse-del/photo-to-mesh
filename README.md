@@ -506,3 +506,7 @@ invent calibrated noise parameters. See
 
 
 ARCore raw-depth confidence is also preserved when a SessionBundle includes a per-keyframe `depth_confidence` (or `confidence`) PNG. Use `--min-confidence 128` in `src/fuse_recon_depth.py` to filter low-confidence samples; this requires aligned confidence images for all selected depth frames.
+
+### Conservative GLB packaging
+
+`src/optimize_glb.py` wraps the forked glTF-Transform CLI with geometry simplification, quantization, mesh compression, welding and scene flattening disabled by default. It validates the candidate GLB before publishing it. Lossy WebP texture compression is an explicit opt-in with `--webp`. See [docs/GLB_OPTIMIZATION.md](docs/GLB_OPTIMIZATION.md).
