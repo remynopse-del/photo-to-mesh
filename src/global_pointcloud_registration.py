@@ -6,8 +6,6 @@ import argparse
 import json
 import math
 from pathlib import Path
-from typing import Any
-
 import numpy as np
 
 try:
@@ -136,7 +134,7 @@ def register_globally(
         "warnings": warnings,
         "status": "review_required" if warnings else "passed_thresholds_review_alignment",
         "limitations": [
-            "Feature-based global registration can fail on low-texture, repetitive, sparse, or heavily occluded geometry.",
+            "Feature matching can fail on low-texture, repetitive, sparse, or heavily occluded geometry.",
             "RANSAC and ICP metrics measure correspondence quality, not physical dimensional accuracy.",
             "The estimated transform is rigid; it does not estimate or correct scale.",
             "Inspect alignment visually and verify with independent measurements before merging scans.",
