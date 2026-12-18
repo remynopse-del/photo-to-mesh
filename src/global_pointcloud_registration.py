@@ -145,7 +145,11 @@ def register_globally(
         ],
     }
     report["report_file"] = str(report_path)
-    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    try:
+        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        output.unlink(missing_ok=True)
+        raise
     return report
 
 
