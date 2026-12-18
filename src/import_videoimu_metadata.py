@@ -151,7 +151,10 @@ def read_recording(path: str | Path, proto_module: str = "recording_pb2") -> Any
         raise RuntimeError(
             f"Cannot import {proto_module}. Compile protobuf/recording.proto with "
             "'python -m grpc_tools.protoc -I. --python_out=src/generated protobuf/recording.proto' "
-            "and add src/generated to PYTHONPATH."
+            "from the vendored proto/videoimu/recording.proto with "
+            "'python -m pip install grpcio-tools protobuf && mkdir -p src/generated && "
+            "python -m grpc_tools.protoc -I proto/videoimu --python_out=src/generated "
+            "proto/videoimu/recording.proto', then add src/generated to PYTHONPATH."
         ) from exc
     message = module.VideoCaptureData()
     message.ParseFromString(Path(path).read_bytes())
