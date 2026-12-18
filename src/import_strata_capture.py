@@ -283,6 +283,7 @@ def import_strata_capture(
                     "rotation_degrees": rotation_degrees, "sharpness": sharpness, "orientation": orientation,
                     "orientation_matrix": orientation_matrix, "pose_matrix": pose_matrix, "translation": translation,
                     "tracking": tracking, "selected": selected, "reasons": reasons,
+                    "coordinate_segment": frame_segment,
                     "depth_png": None, "depth_rel": None, "confidence_png": None, "confidence_rel": None,
                     "exposure_ns": record.get("exposureNs"), "iso": record.get("iso"),
                     "focus_diopters": record.get("focusDiopters"), "manual": bool(record.get("manual", False)),
