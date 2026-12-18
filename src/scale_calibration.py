@@ -113,8 +113,8 @@ def scale_asset(
         raise FileNotFoundError(source)
     if source == target:
         raise ValueError("Input and output paths must be different")
-    if target.suffix.lower() not in {".glb", ".gltf", ".obj", ".stl", ".ply"}:
-        raise ValueError("Output extension must be one of: .glb, .gltf, .obj, .stl, .ply")
+    if target.suffix.lower() not in {".glb", ".obj", ".stl", ".ply"}:
+        raise ValueError("Output extension must be one of: .glb, .obj, .stl, .ply")
     sidecar = target.with_suffix(target.suffix + ".scale.json")
     if target.exists() or sidecar.exists():
         raise FileExistsError(f"Refusing to overwrite calibrated output or sidecar: {target}")
@@ -153,8 +153,8 @@ def scale_asset(
         "output_bytes": target.stat().st_size,
     }
     sidecar = target.with_suffix(target.suffix + ".scale.json")
-    sidecar.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     report["sidecar_file"] = str(sidecar)
+    sidecar.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
