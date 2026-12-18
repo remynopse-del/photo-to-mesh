@@ -379,3 +379,12 @@ independent anchors, and writes a JSON audit sidecar. See
 assumptions, and CLI example. This step does not prove local shape accuracy or
 recover hidden surfaces; independent measurements and mesh inspection remain
 necessary.
+
+## Mesh integrity checks
+
+Use `python src/mesh_quality.py path/to/asset.glb` to inspect watertightness,
+face winding, disconnected components, degenerate and duplicate triangles,
+bounds, surface area, and valid volume. Open surfaces are allowed by default;
+pass `--require-watertight` for outputs that must be closed solids. See
+[`docs/MESH_QUALITY.md`](docs/MESH_QUALITY.md). This is an integrity screen,
+not proof of dimensional or shape accuracy.
