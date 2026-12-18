@@ -110,9 +110,9 @@ def test_hamming_hex_rejects_different_lengths():
 
 def test_rejects_non_finite_fps_and_invalid_duplicate_distance(tmp_path):
     with pytest.raises(ValueError, match="finite"):
-        ingest_references([], tmp_path / "nan", fps=float("nan"))
+        ingest_references(["unused.mp4"], tmp_path / "nan", fps=float("nan"))
     with pytest.raises(ValueError, match="duplicate_distance"):
-        ingest_references([], tmp_path / "distance", duplicate_distance=65)
+        ingest_references(["unused.mp4"], tmp_path / "distance", duplicate_distance=65)
 
 
 def test_ingests_still_photos_without_video(tmp_path, monkeypatch):
