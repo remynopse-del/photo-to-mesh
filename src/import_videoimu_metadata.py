@@ -11,7 +11,6 @@ import argparse
 import importlib
 import json
 import math
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +31,14 @@ def summarize_recording(proto: Any, *, max_sync_delta_ms: float = 40.0) -> dict:
         raise ValueError("camera intrinsic_params must contain at least fx, fy, cx, cy")
     if intrinsics and (intrinsics[0] <= 0 or intrinsics[1] <= 0):
         raise ValueError("camera focal lengths must be positive")
+    distortion = [float(v) for v in camera.distortion_params]
+    if not all(math.isfinite(v) for v in distortion):
+        raise ValueError("camera distortion_params must be finite")
+    width, height = int(camera.resolution.width), int(camera.resolution.height)
+    if (width < 0 or height < 0) or ((width == 0) != (height == 0)):
+        raise ValueError("camera resolution must be both zero or both positive")
+    if not all(math.isfinite(float(v)) for v in (imu_meta.gyro_resolution, imu_meta.accel_resolution, imu_meta.sample_frequency, imu_meta.mag_resolution)):
+        raise ValueError("IMU calibration metadata must be finite")
     frames = []
     previous_time = -1
     previous_number = -1
@@ -101,8 +108,8 @@ def summarize_recording(proto: Any, *, max_sync_delta_ms: float = 40.0) -> dict:
         "schema_version": 1, "source_format": "videoimucapture-video-capture-data-v1",
         "camera": {
             "intrinsic_params_fx_fy_cx_cy_skew": intrinsics,
-            "distortion_params": [float(v) for v in camera.distortion_params],
-            "resolution": {"width": int(camera.resolution.width), "height": int(camera.resolution.height)},
+            "distortion_params": distortion,
+            "resolution": {"width": width, "height": height},
             "optical_image_stabilization": bool(camera.optical_image_stabilization),
             "video_stabilization": bool(camera.video_stabilization),
             "distortion_correction": bool(camera.distortion_correction),
