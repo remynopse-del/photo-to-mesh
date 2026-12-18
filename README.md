@@ -149,6 +149,7 @@ The `studio/mobile-reference-workflow` branch adds a safe, separate ingestion an
 - `src/prepare_reconstruction.py` — explicitly promote reviewed frames into a reconstruction input folder.
 - `src/run_colmap.py` — optional classical COLMAP baseline on a separately provisioned worker.
 - `src/import_recon_bundle.py` — import pose-, intrinsics-, timestamp- and optional depth-aware bundles from the forked 3d-recon Android capture app.
+- `src/fuse_recon_depth.py` — fuse the imported ARCore 16-bit millimetre depth maps through their calibrated camera poses into a metric PLY point cloud.
 - [Fork integration matrix](docs/FORK_INTEGRATION_MATRIX.md) — roles, boundaries, licenses and next integration priorities for all current forks.
 
 Example:
@@ -171,7 +172,7 @@ python src/reference_quality.py data/jobs/room_001/manifest.json
 python src/prepare_reconstruction.py data/jobs/room_001/manifest.json --all-selected
 ```
 
-The importer preserves sensor poses, intrinsics, optional depth maps and capture measurements. It rejects mirrored/invalid poses and marks frames after a tracking relocalization as unselected because their coordinate frame may have changed. The current VGGT/COLMAP image pipeline still does not consume those pose/depth priors; this is a safe import and evidence-preservation step, not sensor-fused reconstruction. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md).
+The importer preserves sensor poses, intrinsics, optional depth maps and capture measurements. It rejects mirrored/invalid poses and marks frames after a tracking relocalization as unselected because their coordinate frame may have changed. The current VGGT/COLMAP image pipeline still does not consume those pose/depth priors; this is a safe import and evidence-preservation step, not sensor-fused reconstruction. See [the importer guide](docs/RECON_BUNDLE_IMPORT.md). The separate depth-fusion worker does consume the supplied depth, intrinsics and poses to build a metric point cloud: `python src/fuse_recon_depth.py --manifest data/jobs/room_001/manifest.json --output data/jobs/room_001/arcore_depth_cloud.ply --stride 2 --voxel-size-m 0.01`. See [ARCore depth fusion](docs/ARCORE_DEPTH_FUSION.md).
 
 ## CLI (no GUI)
 
