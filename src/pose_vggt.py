@@ -56,6 +56,13 @@ def main() -> None:
                     help="keep points above this confidence percentile (0-100)")
     ap.add_argument("--max-points", type=int, default=500_000)
     args = ap.parse_args()
+    if not 0 <= args.conf <= 100:
+        ap.error("--conf must be between 0 and 100")
+    if args.max_points < 1:
+        ap.error("--max-points must be at least 1")
+    scene_path = Path(args.scene).expanduser().resolve()
+    if scene_path.exists() and any(scene_path.iterdir()):
+        ap.error(f"Refusing to overwrite non-empty scene folder: {scene_path}")
 
     import torch
     from vggt.models.vggt import VGGT
