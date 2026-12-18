@@ -69,9 +69,10 @@ def _extract_sampled(video: Path, output_dir: Path, fps: float) -> list[Path]:
 
 
 def ingest_references(
-    videos: list[str | Path],
+    videos: list[str | Path] | None,
     job_dir: str | Path,
     *,
+    photos: list[str | Path] | None = None,
     fps: float = 2.0,
     max_frames_per_clip: int = 60,
     window: int = 3,
@@ -83,8 +84,10 @@ def ingest_references(
     Within each temporal window, the sharpest frame is retained. Frames below
     min_sharpness or perceptual duplicates are recorded but not copied.
     """
-    if not videos:
-        raise ValueError("Provide at least one video clip.")
+    videos = videos or []
+    photos = photos or []
+    if not videos and not photos:
+        raise ValueError("Provide at least one video clip or photo.")
     if not math.isfinite(fps) or fps <= 0 or max_frames_per_clip < 1 or window < 1:
         raise ValueError("fps, max_frames_per_clip, and window must be positive finite values.")
     if not math.isfinite(min_sharpness) or min_sharpness < 0:
@@ -92,7 +95,8 @@ def ingest_references(
     if not 0 <= duplicate_distance <= 64:
         raise ValueError("duplicate_distance must be between 0 and 64.")
     sources = [Path(v).expanduser().resolve() for v in videos]
-    missing = [str(p) for p in sources if not p.is_file()]
+    photo_sources = [Path(p).expanduser().resolve() for p in photos]
+    missing = [str(p) for p in sources + photo_sources if not p.is_file()]
     if missing:
         raise FileNotFoundError("Video file(s) not found: " + ", ".join(missing))
 
@@ -180,6 +184,46 @@ def ingest_references(
                     "output_path": output_path,
                 })
 
+    # Still photos join the same frame pool and manifest as video-derived frames.
+    for photo_index, source in enumerate(photo_sources, start=1):
+        photo_id = f"photo_{photo_index:03d}"
+        sharpness = _sharpness(source)
+        dhash = _dhash(source)
+        reason = None
+        if sharpness < min_sharpness:
+            reason = "below_min_sharpness"
+        elif dhash and any(_hamming_hex(dhash, old) <= duplicate_distance for old in seen_hashes):
+            reason = "perceptual_duplicate"
+        output_path = None
+        if reason is None:
+            global_index += 1
+            suffix = source.suffix.lower() or ".jpg"
+            destination = frames_root / f"ref_{global_index:05d}_{photo_id}{suffix}"
+            shutil.copy2(source, destination)
+            seen_hashes.append(dhash)
+            output_path = str(destination.relative_to(root))
+        manifest["sources"].append({
+            "clip_id": photo_id,
+            "source_type": "photo",
+            "source_path": str(source),
+            "source_name": source.name,
+            "source_start_seconds": None,
+            "sampled_frame_count": 1,
+            "selected_frame_count": int(reason is None),
+        })
+        manifest["frames"].append({
+            "clip_id": photo_id,
+            "source_type": "photo",
+            "source_name": source.name,
+            "frame_index": 0,
+            "timestamp_seconds": None,
+            "sharpness": round(sharpness, 4),
+            "perceptual_hash": dhash,
+            "selected": reason is None,
+            "rejection_reason": reason,
+            "output_path": output_path,
+        })
+
     manifest_path = root / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
@@ -187,7 +231,8 @@ def ingest_references(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("videos", nargs="+", help="one or more video files")
+    parser.add_argument("videos", nargs="*", help="zero or more video files")
+    parser.add_argument("--photos", nargs="*", default=[], help="still photos to include in the same job")
     parser.add_argument("--job-id", required=True, help="unique job folder name")
     parser.add_argument("--output", default="data/jobs", help="parent directory for jobs")
     parser.add_argument("--fps", type=float, default=2.0)
@@ -199,7 +244,7 @@ def main() -> None:
     if Path(args.job_id).name != args.job_id or args.job_id in {"", ".", ".."}:
         parser.error("--job-id must be a simple folder name, not a path")
     result = ingest_references(
-        args.videos, Path(args.output) / args.job_id, fps=args.fps,
+        args.videos, Path(args.output) / args.job_id, photos=args.photos, fps=args.fps,
         max_frames_per_clip=args.max_frames_per_clip, window=args.window,
         min_sharpness=args.min_sharpness, duplicate_distance=args.duplicate_distance,
     )
