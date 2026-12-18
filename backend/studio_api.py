@@ -261,9 +261,14 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
             "OR lower(original_name) LIKE '%.png')",
             (project_id,),
         ).fetchone()[0]
-    minimum_images = 1 if backend == "triposr" else 2
-    if count < minimum_images:
-        raise HTTPException(409, f"{backend} requires at least {minimum_images} JPG, JPEG or PNG still image(s).")
+        video_count = conn.execute(
+            "SELECT COUNT(*) FROM assets WHERE project_id=? AND media_type='video'",
+            (project_id,),
+        ).fetchone()[0]
+    if backend == "triposr" and count < 1:
+        raise HTTPException(409, "TripoSR requires at least one JPG, JPEG or PNG still image.")
+    if backend != "triposr" and count < 2 and video_count < 1:
+        raise HTTPException(409, f"{backend} requires at least two still photos or one video clip.")
     job_id, created = uuid.uuid4().hex, now()
     status = "queued"
     message = "Queued for the reconstruction worker. Processing has not started until a worker claims this job."
