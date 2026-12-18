@@ -50,3 +50,32 @@ to the existing reconstruction preparation workflow.
   inherits the original device's ARCore tracking and calibration.
 - Strata:3D is AGPL-3.0-or-later. This importer reads its documented capture
   format and does not copy Strata application source into this repository.
+
+
+## End-to-end examples
+
+Import a capture folder or ZIP:
+
+    python -m src.import_strata_capture --capture /path/to/capture.zip --job-id statue_001 --output data/jobs
+
+Review the generated \`data/jobs/statue_001/manifest.json\` and promote accepted photos:
+
+    python -m src.prepare_reconstruction data/jobs/statue_001/manifest.json --all-selected
+
+For v1 ARCore captures with confidence maps, fuse the metric depth separately:
+
+    python -m src.fuse_recon_depth \
+      --manifest data/jobs/statue_001/manifest.json \
+      --output data/jobs/statue_001/strata_depth.ply \
+      --stride 2 --min-confidence 128
+
+For either version, a classical photogrammetry baseline can run against the
+reviewed images on a worker with COLMAP installed:
+
+    python -m src.run_reconstruction --backend colmap \
+      --images data/jobs/statue_001/reconstruction_input/images \
+      --scene data/jobs/statue_001/scenes/colmap --quality HIGH
+
+The v1 depth cloud and the COLMAP reconstruction are separate geometry
+evidence; do not merge them without checking that they share the same
+coordinate frame and registering them with independent validation.
