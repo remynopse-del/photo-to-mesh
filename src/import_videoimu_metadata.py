@@ -149,9 +149,8 @@ def read_recording(path: str | Path, proto_module: str = "recording_pb2") -> Any
         module = importlib.import_module(proto_module)
     except ImportError as exc:
         raise RuntimeError(
-            f"Cannot import {proto_module}. Compile protobuf/recording.proto with "
-            "'python -m grpc_tools.protoc -I. --python_out=src/generated protobuf/recording.proto' "
-            "from the vendored proto/videoimu/recording.proto with "
+            f"Cannot import {proto_module}. Compile the vendored "
+            "proto/videoimu/recording.proto with "
             "'python -m pip install grpcio-tools protobuf && mkdir -p src/generated && "
             "python -m grpc_tools.protoc -I proto/videoimu --python_out=src/generated "
             "proto/videoimu/recording.proto', then add src/generated to PYTHONPATH."
