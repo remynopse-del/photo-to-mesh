@@ -166,3 +166,8 @@ non-overlapping Allan deviation when timestamps are sufficiently uniform.
 It retains raw units and refuses to claim pose integration or calibrated noise
 parameters. This establishes a data-quality gate before future visual-inertial
 calibration and estimation.
+
+
+## Progress update — ARCore raw-depth confidence
+
+Optional SessionBundle depth-confidence images are now imported alongside depth maps. Fusion can reject low-confidence pixels with an explicit 0–255 threshold and records candidate/accepted counts in the audit. This improves sample selection when the capture source actually provides the paired confidence image; it does not correct depth bias or ARCore pose drift.
