@@ -164,6 +164,9 @@ def import_strata_capture(
                     or timestamp <= 0 or timestamp <= previous_timestamp):
                 raise ValueError(f"Frame line {line_number} has invalid/non-increasing timestampNs")
             image_rel = _safe_relative(record.get("image"), f"Frame {index} image")
+            seen_indices.add(index)
+            previous_index = index
+            previous_timestamp = timestamp
             try:
                 image_bytes = reader.read(image_rel)
             except FileNotFoundError:
@@ -288,10 +291,6 @@ def import_strata_capture(
                     "exposure_ns": record.get("exposureNs"), "iso": record.get("iso"),
                     "focus_diopters": record.get("focusDiopters"), "manual": bool(record.get("manual", False)),
                 })
-            seen_indices.add(index)
-            previous_index = index
-            previous_timestamp = timestamp
-
         if not parsed:
             raise ValueError("No readable image frames found in Strata capture")
         target.mkdir(parents=True, exist_ok=True)
