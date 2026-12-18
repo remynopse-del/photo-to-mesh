@@ -69,10 +69,10 @@ def analyze_manifest(
     timestamped_count = 0
     for source_id, source_frames in sorted(by_source.items()):
         times = [
-            float(frame["timestamp_seconds"])
+            float(frame.get("timestamp_seconds", frame.get("timestamp")))
             for frame in source_frames
-            if isinstance(frame.get("timestamp_seconds"), (int, float))
-            and math.isfinite(frame["timestamp_seconds"])
+            if isinstance(frame.get("timestamp_seconds", frame.get("timestamp")), (int, float))
+            and math.isfinite(frame.get("timestamp_seconds", frame.get("timestamp")))
         ]
         times.sort()
         gaps = [right - left for left, right in zip(times, times[1:])]
@@ -107,7 +107,7 @@ def analyze_manifest(
         "job_id": manifest.get("job_id"),
         "manifest": str(path),
         "selected_frame_count": len(selected),
-        "source_count": len(by_source),
+        "source_count": len(manifest.get("sources")) if isinstance(manifest.get("sources"), list) else len(by_source),
         "sharpness": {
             "minimum": round(min(sharpness_values), 3) if sharpness_values else None,
             "median": round(median(sharpness_values), 3) if sharpness_values else None,
