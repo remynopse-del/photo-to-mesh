@@ -68,3 +68,6 @@ The capture screen can upload to the persistent API when the page is deployed sa
 
 
 The project library exposes a reconstruction action for photo projects. Choose COLMAP, VGGT, MapAnything or TripoSR, submit a job, and follow its server-reported status. MapAnything and TripoSR expose a GLB download link only after the corresponding worker reports completion. TripoSR accepts one photo; multi-view routes require at least two JPG/JPEG/PNG images. A TripoSR output is a generative preview, not a measured or dimensionally accurate scan.
+
+
+Video capture uploads can now be processed by the worker: FFmpeg samples frames, the existing sharpness and perceptual-duplicate filter selects candidates, and the manifest promotion step prepares the reconstruction image set. This still does not provide an interactive frame-by-frame approval screen; that remains a UI milestone. Variable-frame-rate source timing is approximate in the current ingest adapter.
