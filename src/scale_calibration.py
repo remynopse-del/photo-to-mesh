@@ -113,8 +113,8 @@ def scale_asset(
         raise FileNotFoundError(source)
     if source == target:
         raise ValueError("Input and output paths must be different")
-    if not target.suffix:
-        raise ValueError("Output path must have a supported mesh extension")
+    if target.suffix.lower() not in {".glb", ".gltf", ".obj", ".stl", ".ply"}:
+        raise ValueError("Output extension must be one of: .glb, .gltf, .obj, .stl, .ply")
     sidecar = target.with_suffix(target.suffix + ".scale.json")
     if target.exists() or sidecar.exists():
         raise FileExistsError(f"Refusing to overwrite calibrated output or sidecar: {target}")
@@ -130,7 +130,7 @@ def scale_asset(
         geometry.apply_scale(float(scale_factor))
         bounds = geometry.bounds
     else:  # defensive: force=scene normally returns a Scene
-        geometry.apply_scale(float(calibration["scale_factor"]))
+        geometry.apply_scale(float(scale_factor))
         bounds = geometry.bounds
 
     if bounds is None or not all(math.isfinite(float(v)) for v in bounds.flatten()):
