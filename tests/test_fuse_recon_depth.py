@@ -87,3 +87,20 @@ def test_rejects_non_ply_output(tmp_path):
     manifest = _job(tmp_path)
     with pytest.raises(ValueError, match="\.ply"):
         fuse_recon_depth(manifest, tmp_path / "out.obj")
+
+
+def test_refuses_to_mix_relocalized_coordinate_segments(tmp_path):
+    manifest = _job(tmp_path)
+    data = json.loads(manifest.read_text())
+    second = dict(data["frames"][0], timestamp_ns=2000000000)
+    second["sensor_metadata"] = dict(second["sensor_metadata"], coordinate_segment=1)
+    data["frames"][0]["sensor_metadata"]["coordinate_segment"] = 0
+    data["frames"].append(second)
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="multiple ARCore coordinate segments"):
+        fuse_recon_depth(manifest, tmp_path / "mixed.ply", stride=1)
+    report = fuse_recon_depth(
+        manifest, tmp_path / "segment-1.ply", stride=1, coordinate_segment=1
+    )
+    assert report["coordinate_segment"] == 1
+    assert report["input_frame_count"] == 1
