@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Single-process reconstruction worker for the Form3D Studio SQLite queue.
+
+Only the explicit COLMAP and VGGT adapters are enabled here. Generative models,
+depth-fusion, and external model repositories need their own pinned runtimes and
+are intentionally not dispatched by this worker yet.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from backend import studio_api as store
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+SUPPORTED_BACKENDS = {"colmap", "vggt"}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def claim_next_job() -> dict | None:
+    """Atomically claim the oldest queued job; safe against competing workers."""
+    with store.db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE status='queued' ORDER BY created_at,id LIMIT 1"
+        ).fetchone()
+        if row is None:
+            conn.commit()
+            return None
+        changed = conn.execute(
+            "UPDATE jobs SET status='running',message=?,updated_at=? "
+            "WHERE id=? AND status='queued'",
+            ("Worker claimed job.", now(), row["id"]),
+        ).rowcount
+        conn.commit()
+        if changed != 1:
+            return None
+        result = dict(row)
+        result["status"] = "running"
+        return result
+
+
+def _load_assets(project_id: str) -> list[dict]:
+    with store.db() as conn:
+        rows = conn.execute(
+            "SELECT * FROM assets WHERE project_id=? ORDER BY created_at,id",
+            (project_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def _set_job(job_id: str, status: str, message: str, *, result_json: str | None = None) -> None:
+    with store.db() as conn:
+        conn.execute(
+            "UPDATE jobs SET status=?,message=?,updated_at=? WHERE id=?",
+            (status, message[:2000], now(), job_id),
+        )
+        conn.commit()
+    if result_json is not None:
+        result_path = store.DATA_ROOT / "jobs" / job_id / "result.json"
+        result_path.parent.mkdir(parents=True, exist_ok=True)
+        temp = result_path.with_suffix(".json.tmp")
+        temp.write_text(result_json + "\n", encoding="utf-8")
+        os.replace(temp, result_path)
+
+
+def _stage_images(project_id: str, job_id: str) -> tuple[Path, int]:
+    assets = _load_assets(project_id)
+    images = [a for a in assets if Path(a["stored_name"]).suffix.lower() in IMAGE_SUFFIXES
+              and a["media_type"] == "image"]
+    if len(images) < 2:
+        raise ValueError(
+            "COLMAP/VGGT require at least two photo assets. Video extraction and sensor/depth bundle "
+            "preparation are separate pipeline steps and are not silently skipped."
+        )
+    root = store.DATA_ROOT / "jobs" / job_id
+    image_dir = root / "input" / "images"
+    image_dir.mkdir(parents=True, exist_ok=False)
+    for asset in images:
+        source = store.DATA_ROOT / "projects" / project_id / "assets" / asset["stored_name"]
+        if not source.is_file():
+            raise FileNotFoundError(f"Stored asset missing: {asset['id']}")
+        target = image_dir / f"{asset['id']}{Path(asset['stored_name']).suffix.lower()}"
+        shutil.copyfile(source, target)
+    return image_dir, len(images)
+
+
+def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
+            runner: Callable = subprocess.run) -> dict:
+    job_id, project_id = job["id"], job["project_id"]
+    backend = job["backend"]
+    if backend not in SUPPORTED_BACKENDS:
+        raise ValueError(f"Worker does not support backend '{backend}'.")
+    options = json.loads(job["options_json"])
+    quality = str(options.get("quality", "MEDIUM")).upper()
+    if quality not in {"LOW", "MEDIUM", "HIGH", "EXTREME"}:
+        raise ValueError("quality must be LOW, MEDIUM, HIGH, or EXTREME")
+    image_dir, image_count = _stage_images(project_id, job_id)
+    root = store.DATA_ROOT / "jobs" / job_id
+    scene_dir = root / "scene"
+    report_path = root / "reconstruction-report.json"
+    command = [
+        sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "run_reconstruction.py"),
+        "--backend", backend, "--images", str(image_dir),
+        "--scene", str(scene_dir), "--quality", quality,
+        "--report", str(report_path),
+    ]
+    if backend == "colmap":
+        executable = os.environ.get("COLMAP_EXECUTABLE", "colmap")
+        command.extend(["--colmap-executable", executable])
+    timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
+    log_path = root / "worker.log"
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        with log_path.open("w", encoding="utf-8") as log:
+            completed = runner(command, check=False, timeout=timeout, stdout=log,
+                               stderr=subprocess.STDOUT, cwd=Path(__file__).resolve().parents[1])
+        if completed.returncode != 0:
+            raise RuntimeError(f"{backend} process exited with code {completed.returncode}; inspect worker log.")
+        if not report_path.is_file():
+            raise RuntimeError("Reconstruction process exited without a result report.")
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        if report.get("status") != "completed":
+            raise RuntimeError("Reconstruction report did not confirm completion.")
+        result = {
+            "schema_version": 1, "job_id": job_id, "backend": backend,
+            "image_count": image_count, "scene_relative_path": f"jobs/{job_id}/scene",
+            "report_relative_path": f"jobs/{job_id}/reconstruction-report.json",
+            "log_relative_path": f"jobs/{job_id}/worker.log",
+            "completed_at": now(),
+            "note": "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
+        }
+        _set_job(job_id, "completed", "Reconstruction process completed; inspect the scene and report before mesh export.",
+                 result_json=json.dumps(result, indent=2))
+        return result
+    except subprocess.TimeoutExpired:
+        _set_job(job_id, "failed", f"Worker timed out after {timeout} seconds.")
+        raise
+    except Exception as exc:
+        _set_job(job_id, "failed", f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def process_once(*, timeout_seconds: int = 6 * 60 * 60, runner: Callable = subprocess.run) -> dict | None:
+    job = claim_next_job()
+    if job is None:
+        return None
+    try:
+        return run_job(job, timeout_seconds=timeout_seconds, runner=runner)
+    except Exception:
+        return {"job_id": job["id"], "status": "failed"}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="process at most one queued job")
+    parser.add_argument("--poll-seconds", type=float, default=3.0)
+    parser.add_argument("--timeout-seconds", type=int, default=21600)
+    args = parser.parse_args()
+    if args.poll_seconds < 0.5:
+        parser.error("--poll-seconds must be at least 0.5")
+    while True:
+        result = process_once(timeout_seconds=args.timeout_seconds)
+        if result is not None:
+            print(json.dumps(result, indent=2), flush=True)
+        elif args.once:
+            break
+        else:
+            time.sleep(args.poll_seconds)
+        if args.once:
+            break
+
+
+if __name__ == "__main__":
+    main()
