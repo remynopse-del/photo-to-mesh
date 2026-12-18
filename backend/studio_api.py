@@ -265,7 +265,7 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
         raise HTTPException(409, "COLMAP/VGGT/MapAnything jobs currently require at least two JPG, JPEG or PNG still images.")
     job_id, created = uuid.uuid4().hex, now()
     status = "queued"
-    message = "Queued for the COLMAP/VGGT worker. Processing has not started until a worker claims this job."
+    message = "Queued for the reconstruction worker. Processing has not started until a worker claims this job."
     with db() as conn:
         conn.execute(
             """INSERT INTO jobs(id,project_id,backend,status,options_json,message,created_at,updated_at)
