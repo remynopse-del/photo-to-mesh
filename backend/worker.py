@@ -159,10 +159,13 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
         if not report_path.is_file():
             raise RuntimeError(f"{backend} exited without a result report.")
         report = json.loads(report_path.read_text(encoding="utf-8"))
-        if backend == "mapanything":
-            glb = root / "mapanything" / "dense_mesh.glb"
+        geometry_validation = None
+        if backend in {"mapanything", "triposr"}:
+            glb = root / "mapanything" / "dense_mesh.glb" if backend == "mapanything" else root / "triposr" / "model.glb"
             if not glb.is_file() or glb.stat().st_size == 0:
-                raise RuntimeError("MapAnything report exists but dense_mesh.glb is missing.")
+                raise RuntimeError(f"{backend} report exists but GLB output is missing.")
+            from src.run_mapanything_direct import inspect_glb
+            geometry_validation = inspect_glb(glb)
         elif report.get("status") != "completed":
             raise RuntimeError("Reconstruction report did not confirm completion.")
         result = {
@@ -171,10 +174,14 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
             "report_relative_path": f"jobs/{job_id}/mapanything/mapanything-report.json" if backend == "mapanything" else f"jobs/{job_id}/reconstruction-report.json",
             "log_relative_path": f"jobs/{job_id}/worker.log",
             "completed_at": now(),
-            "note": "Dense MapAnything GLB; inspect geometry and validate dimensions before fabrication." if backend == "mapanything" else "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
+            "note": "Dense MapAnything GLB; inspect geometry and validate dimensions before fabrication." if backend == "mapanything" else "Single-view TripoSR is generative, non-metric and infers unseen surfaces; validate carefully." if backend == "triposr" else "Sparse reconstruction output. Dense meshing, metric scale calibration and validated mesh export are separate stages.",
         }
         if backend == "mapanything":
             result["glb_relative_path"] = f"jobs/{job_id}/mapanything/dense_mesh.glb"
+            result["geometry_validation"] = geometry_validation
+        elif backend == "triposr":
+            result["glb_relative_path"] = f"jobs/{job_id}/triposr/model.glb"
+            result["geometry_validation"] = geometry_validation
         _set_job(job_id, "completed", "Reconstruction process completed; inspect its output and validate dimensions.",
                  result_json=json.dumps(result, indent=2))
         return result
