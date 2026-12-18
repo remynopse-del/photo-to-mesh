@@ -34,3 +34,68 @@ def test_rejects_missing_source_before_creating_job(tmp_path):
     with pytest.raises(FileNotFoundError):
         ingest_references([tmp_path / "missing.mp4"], job)
     assert not job.exists()
+
+
+def test_ingests_multiple_clips_into_unique_timestamped_frames(tmp_path, monkeypatch):
+    import src.reference_ingest as ingest
+
+    first = tmp_path / "front.mp4"
+    second = tmp_path / "back.mp4"
+    first.write_bytes(b"source one")
+    second.write_bytes(b"source two")
+    sampled = {}
+    for clip, count in (("clip_001", 3), ("clip_002", 2)):
+        folder = tmp_path / clip
+        folder.mkdir()
+        sampled[clip] = []
+        for index in range(count):
+            frame = folder / f"sample_{index:06d}.jpg"
+            frame.write_bytes(f"{clip}-{index}".encode())
+            sampled[clip].append(frame)
+
+    monkeypatch.setattr(ingest, "_extract_sampled",
+                        lambda video, output_dir, fps: sampled[output_dir.name])
+    monkeypatch.setattr(ingest, "_probe_start_time", lambda video: 5.0)
+    monkeypatch.setattr(ingest, "_sharpness",
+                        lambda path: {"sample_000000.jpg": 1.0,
+                                      "sample_000001.jpg": 9.0,
+                                      "sample_000002.jpg": 3.0}[path.name])
+    monkeypatch.setattr(ingest, "_dhash",
+                        lambda path: f"{int(path.parent.name[-1]) * 100 + int(path.stem[-1]) + 1:016x}")
+
+    job = tmp_path / "jobs" / "scan_01"
+    result = ingest_references([first, second], job, fps=2, window=2,
+                               duplicate_distance=0)
+
+    selected = [frame for frame in result["frames"] if frame["selected"]]
+    assert len(result["sources"]) == 2
+    assert [frame["frame_index"] for frame in selected[:2]] == [1, 2]
+    assert selected[0]["timestamp_seconds"] == 5.5
+    assert all((job / frame["output_path"]).is_file() for frame in selected)
+    assert len({frame["output_path"] for frame in selected}) == len(selected)
+    assert (job / "manifest.json").is_file()
+
+
+def test_manifest_records_perceptual_duplicates(tmp_path, monkeypatch):
+    import src.reference_ingest as ingest
+
+    source = tmp_path / "same.mp4"
+    source.write_bytes(b"video")
+    sample_dir = tmp_path / "clip_001"
+    sample_dir.mkdir()
+    frames = []
+    for index in range(2):
+        frame = sample_dir / f"sample_{index:06d}.jpg"
+        frame.write_bytes(b"frame")
+        frames.append(frame)
+
+    monkeypatch.setattr(ingest, "_extract_sampled", lambda *args: frames)
+    monkeypatch.setattr(ingest, "_probe_start_time", lambda video: 0.0)
+    monkeypatch.setattr(ingest, "_sharpness", lambda path: 10.0)
+    monkeypatch.setattr(ingest, "_dhash", lambda path: "0000000000000000")
+
+    result = ingest_references([source], tmp_path / "job", fps=1, window=1,
+                               duplicate_distance=0)
+    assert sum(frame["selected"] for frame in result["frames"]) == 1
+    rejected = [frame for frame in result["frames"] if not frame["selected"]]
+    assert rejected[0]["rejection_reason"] == "perceptual_duplicate"
