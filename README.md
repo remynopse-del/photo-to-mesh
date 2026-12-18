@@ -426,3 +426,16 @@ The branch now includes worker-side adapters for the other existing model forks:
 - src/run_nerfstudio_export.py: point-cloud, TSDF, or Poisson export from an already trained Nerfstudio config.
 
 See docs/OPTIONAL_MODEL_ADAPTERS.md. These are optional cloud-worker integrations, not Android dependencies. SAM 3D output is a Gaussian-splat PLY, not a normal mesh or XYZ point cloud; TRELLIS.2 single-image output is generative and not metric. Preserve backend provenance and run scale/mesh QA where appropriate.
+
+ 
+## Unified asset validation
+
+Run the read-only capture, scale, and mesh-integrity report after reconstruction:
+
+    python src/asset_validation_report.py --manifest data/jobs/chair/manifest.json --asset data/jobs/chair/chair_scaled.glb --scale-report data/jobs/chair/chair_scaled.glb.scale.json --output data/jobs/chair/validation.json
+
+Without a valid metre scale sidecar, the report remains review-required. A clean report is a gate for human review, not proof of geometric accuracy. See docs/ASSET_VALIDATION_REPORT.md.
+
+## TripoSR worker adapter
+
+The optional TripoSR adapter invokes the official single-image CLI and exports GLB or OBJ from a separately installed GPU worker. See docs/TRIPOSR_ADAPTER.md. TripoSR is a generative single-view route; use multi-view geometry and measured calibration when dimensional accuracy matters.
