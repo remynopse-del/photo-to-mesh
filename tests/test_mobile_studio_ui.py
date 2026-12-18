@@ -53,4 +53,6 @@ def test_capture_ui_has_opt_in_persistent_api_upload():
     assert "window.FORM3D_API_BASE" in source
     assert "/api/v1/projects" in source
     assert "FormData()" in source
-    assert "worker still needs configuration" in source
+    assert "Start a reconstruction from its project card" in source
+    assert "startReconstruction" in source
+    assert "/reconstruction-jobs" in source
