@@ -118,6 +118,8 @@ def optimize_pose_graph(
         else Path(name).expanduser().resolve()
         for name in cloud_names
     ]
+    if len(set(cloud_paths)) != len(cloud_paths):
+        raise ValueError("Manifest must not list the same point-cloud file more than once")
     for path in cloud_paths:
         if not path.is_file():
             raise FileNotFoundError(path)
