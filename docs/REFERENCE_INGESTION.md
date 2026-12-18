@@ -69,3 +69,20 @@ python src/pose_vggt.py \
 ```
 
 This handoff is a file-level integration with the existing VGGT script; it does not yet launch the complete mesh/export pipeline or provide a visual review page. For now, choose indices by inspecting `manifest.json` and the frame files.
+
+
+## Optional classical photogrammetry baseline (COLMAP)
+
+For a second reconstruction route, install COLMAP separately on the processing worker and run:
+
+```bash
+python src/run_colmap.py \
+  --images data/jobs/object_scan_001/reconstruction_input/images \
+  --workspace data/jobs/object_scan_001/colmap \
+  --quality HIGH \
+  --data-type VIDEO
+```
+
+COLMAP's automatic reconstructor performs feature extraction/matching, sparse camera/point reconstruction, and dense multi-view reconstruction where supported by the installed build and hardware. The wrapper refuses to overwrite a non-empty workspace and does not alter the reviewed source images.
+
+Use this as a classical baseline to compare against VGGT. It is optional: it is not installed by this project change and is not expected to run on the Android phone itself. COLMAP can fail when images have too little overlap, little texture, motion, reflections, or inconsistent exposure. It is a reconstruction backend, not a guarantee of a complete watertight object.
