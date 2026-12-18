@@ -230,7 +230,7 @@ def fuse_recon_depth(
             "Uses device ARCore depth and supplied camera poses; it does not correct pose drift or depth bias.",
             "Depth pixels are back-projected with the camera intrinsics scaled to the depth-map resolution.",
             "No cross-frame outlier rejection, loop closure, surface meshing or texture baking is performed.",
-            "Tracking relocalization segments are excluded by the bundle importer rather than fused across coordinate frames.",
+            "Each export contains exactly one coordinate segment; independently exported segments need validated registration before merging.",
             "Metric scale inherits ARCore's depth/pose calibration and must be checked against independent measurements.",
         ],
     }
