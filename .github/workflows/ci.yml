@@ -34,5 +34,5 @@ jobs:
         run: python -m compileall -q app.py src routeA_photogrammetry routeB_2dgs routeC_feedforward space tests
       - name: Run unit tests
         run: |
-          pip install pytest numpy pillow opencv-python-headless trimesh
+          pip install pytest numpy pillow opencv-python-headless trimesh fastapi httpx python-multipart
           pytest tests/ -q
