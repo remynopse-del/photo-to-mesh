@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -85,6 +84,33 @@ def run_3drecon_cloud(
     depth = Path(depth_cache).expanduser().resolve() if depth_cache else None
     if depth is not None and not depth.is_file():
         raise FileNotFoundError(depth)
+
+    bundle_data = json.loads((bundle / "bundle.json").read_text(encoding="utf-8"))
+    keyframes = bundle_data.get("keyframes") if isinstance(bundle_data, dict) else None
+    if not isinstance(keyframes, list) or not keyframes:
+        raise ValueError("3d-recon bundle.json must contain non-empty keyframes")
+    frame_ids = {frame.get("id") for frame in keyframes if isinstance(frame, dict)}
+    if len(frame_ids) != len(keyframes) or None in frame_ids:
+        raise ValueError("3d-recon bundle has missing or duplicate keyframe IDs")
+
+    def validate_cache(cache_path: Path, *, exact: bool, label: str) -> None:
+        try:
+            with np.load(cache_path, allow_pickle=False) as cache:
+                cache_ids = set(cache.files) - {"model", "meta"}
+        except Exception as exc:
+            raise ValueError(f"Cannot read {label} NPZ cache: {exc}") from exc
+        unknown = cache_ids - frame_ids
+        missing = frame_ids - cache_ids
+        if unknown or (exact and missing):
+            raise ValueError(
+                f"{label} cache does not match this capture "
+                f"(unknown IDs: {sorted(unknown)}, missing IDs: {sorted(missing) if exact else []})"
+            )
+
+    if segments is not None:
+        validate_cache(segments, exact=True, label="SAM segment")
+    if depth is not None:
+        validate_cache(depth, exact=False, label="DA3 depth")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="photo-to-mesh-3drecon-", dir=output.parent) as tmp:
