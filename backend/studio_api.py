@@ -289,3 +289,21 @@ def get_job(job_id: str) -> dict:
     if result_file.is_file():
         result["result"] = json.loads(result_file.read_text(encoding="utf-8"))
     return result
+
+
+@app.get("/api/v1/jobs/{job_id}/artifacts/{artifact_name}", dependencies=[Depends(authorize)])
+def download_job_artifact(job_id: str, artifact_name: str):
+    if artifact_name != "dense_mesh.glb":
+        raise HTTPException(404, "Artifact not found.")
+    with db() as conn:
+        row = conn.execute("SELECT backend,status FROM jobs WHERE id=?", (job_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Job not found.")
+    if row["backend"] != "mapanything":
+        raise HTTPException(404, "This job does not publish a GLB artifact.")
+    if row["status"] != "completed":
+        raise HTTPException(409, "The GLB is not ready yet.")
+    path = DATA_ROOT / "jobs" / job_id / "mapanything" / "dense_mesh.glb"
+    if not path.is_file() or path.stat().st_size == 0:
+        raise HTTPException(410, "The GLB artifact is missing.")
+    return FileResponse(path, media_type="model/gltf-binary", filename=f"form3d-{job_id}.glb")
