@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Single-process reconstruction worker for the Form3D Studio SQLite queue.
 
-Only the explicit COLMAP and VGGT adapters are enabled here. Generative models,
-depth-fusion, and external model repositories need their own pinned runtimes and
-are intentionally not dispatched by this worker yet.
+The worker supports COLMAP, VGGT and the explicit MapAnything adapter. Other generative models and sensor/depth-fusion routes remain separate until their runtime and output contracts are validated.
 """
 from __future__ import annotations
 
@@ -81,7 +79,7 @@ def _stage_images(project_id: str, job_id: str) -> tuple[Path, int]:
               and a["media_type"] == "image"]
     if len(images) < 2:
         raise ValueError(
-            "COLMAP/VGGT require at least two photo assets. Video extraction and sensor/depth bundle "
+            "COLMAP/VGGT/MapAnything require at least two supported photo assets. Video extraction and sensor/depth bundle "
             "preparation are separate pipeline steps and are not silently skipped."
         )
     root = store.DATA_ROOT / "jobs" / job_id
