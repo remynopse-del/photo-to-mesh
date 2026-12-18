@@ -19,7 +19,7 @@ def _repo(tmp_path):
 def test_converts_worker_packed_cloud_to_ply(tmp_path, monkeypatch):
     bundle = tmp_path / "bundle"
     bundle.mkdir()
-    (bundle / "bundle.json").write_text("{}")
+    (bundle / "bundle.json").write_text(json.dumps({"keyframes": [{"id": "kf_0001"}]}))
     repo = _repo(tmp_path)
 
     def fake_run(command, *, cwd, env, check, capture_output, text):
@@ -48,7 +48,7 @@ def test_converts_worker_packed_cloud_to_ply(tmp_path, monkeypatch):
 def test_rejects_missing_explicit_segment_cache(tmp_path):
     bundle = tmp_path / "bundle"
     bundle.mkdir()
-    (bundle / "bundle.json").write_text("{}")
+    (bundle / "bundle.json").write_text(json.dumps({"keyframes": [{"id": "kf_0001"}]}))
     repo = _repo(tmp_path)
     with pytest.raises(FileNotFoundError):
         run_3drecon_cloud(bundle, repo, tmp_path / "out.ply", segments_path=tmp_path / "missing.npz")
@@ -63,3 +63,14 @@ def test_refuses_to_overwrite_output(tmp_path):
     output.write_text("keep")
     with pytest.raises(FileExistsError):
         run_3drecon_cloud(bundle, repo, output)
+
+
+def test_rejects_segment_cache_from_another_capture(tmp_path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (bundle / "bundle.json").write_text(json.dumps({"keyframes": [{"id": "kf_0001"}]}))
+    repo = _repo(tmp_path)
+    cache = tmp_path / "stale_segments.npz"
+    np.savez_compressed(cache, kf_9999=np.zeros((2, 2), dtype=np.int16))
+    with pytest.raises(ValueError, match="does not match this capture"):
+        run_3drecon_cloud(bundle, repo, tmp_path / "out.ply", segments_path=cache)
