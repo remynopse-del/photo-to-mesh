@@ -15,7 +15,10 @@ from typing import Any
 
 import numpy as np
 
-from pointcloud_alignment import _validate_transform
+try:
+    from .pointcloud_alignment import _validate_transform
+except ImportError:  # direct script execution
+    from pointcloud_alignment import _validate_transform
 
 
 def _validate_manifest(data: Any) -> tuple[list[str], list[dict[str, Any]]]:
