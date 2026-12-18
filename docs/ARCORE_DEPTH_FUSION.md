@@ -1,6 +1,6 @@
 # Metric point-cloud fusion from 3d-recon depth
 
-The forked 3d-recon Android client writes ARCore depth maps as 16-bit grayscale PNG, with each pixel storing millimetres. Its SessionBundle stores per-keyframe world-from-camera rotation/translation and intrinsics for the saved RGB image. The importer preserves those records; this worker now back-projects the depth pixels into the capture's world frame.
+The forked 3d-recon Android client writes ARCore depth maps as 16-bit grayscale PNG, with each pixel storing millimetres along the camera principal axis (camera-space Z), not radial distance along the pixel ray. This is confirmed by the [ARCore Depth API guide](https://developers.google.com/ar/develop/java/depth/developer-guide#understand_depth_values) and [ARCore frame reference](https://developers.google.com/ar/reference/java/com/google/ar/core/Frame.html#acquireDepthImage16Bits). Its SessionBundle stores per-keyframe world-from-camera rotation/translation and intrinsics for the saved RGB image. The importer preserves those records; this worker now back-projects the depth pixels into the capture's world frame.
 
 ## Run
 
