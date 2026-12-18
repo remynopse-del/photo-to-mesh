@@ -71,6 +71,19 @@ def main() -> None:
 
     device = pick_device()
     paths = list_images(args.images)
+    if args.masks:
+        mask_root = Path(args.masks).expanduser()
+        if not mask_root.is_dir():
+            raise NotADirectoryError(mask_root)
+        missing = [mask_root / (Path(path).stem + ".png") for path in paths
+                   if not (mask_root / (Path(path).stem + ".png")).is_file()]
+        if missing:
+            preview = ", ".join(str(path) for path in missing[:5])
+            extra = f" (and {len(missing) - 5} more)" if len(missing) > 5 else ""
+            raise FileNotFoundError(
+                f"Missing {len(missing)} mask file(s); refusing to start VGGT and "
+                f"silently discard unmasked views: {preview}{extra}"
+            )
     print(f"VGGT on {len(paths)} images ({device}) ...")
 
     model = VGGT.from_pretrained("facebook/VGGT-1B").to(device).eval()
