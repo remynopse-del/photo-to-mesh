@@ -73,25 +73,77 @@ def _set_job(job_id: str, status: str, message: str, *, result_json: str | None 
         os.replace(temp, result_path)
 
 
-def _stage_images(project_id: str, job_id: str, *, min_images: int = 2) -> tuple[Path, int]:
+def _stage_images(project_id: str, job_id: str, *, min_images: int = 2,
+                  runner: Callable = subprocess.run, timeout_seconds: int = 21600) -> tuple[Path, int]:
     assets = _load_assets(project_id)
-    images = [a for a in assets if Path(a["stored_name"]).suffix.lower() in IMAGE_SUFFIXES
+    photos = [a for a in assets if Path(a["stored_name"]).suffix.lower() in IMAGE_SUFFIXES
               and a["media_type"] == "image"]
-    if len(images) < min_images:
-        raise ValueError(
-            f"This reconstruction route requires at least {min_images} supported still photo(s). Video extraction and sensor/depth bundle "
-            "preparation are separate pipeline steps and are not silently skipped."
-        )
+    videos = [a for a in assets if Path(a["stored_name"]).suffix.lower() in {".mp4", ".mov", ".m4v"}
+              and a["media_type"] == "video"]
+    if min_images == 1 and not photos:
+        raise ValueError("TripoSR requires at least one supported still photo; video-only input is not supported.")
+    if min_images > 1 and len(photos) < min_images and not videos:
+        raise ValueError("Multi-view reconstruction requires at least two still photos or at least one video clip.")
     root = store.DATA_ROOT / "jobs" / job_id
-    image_dir = root / "input" / "images"
-    image_dir.mkdir(parents=True, exist_ok=False)
-    for asset in images:
+    raw_dir = root / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    photo_paths = []
+    video_paths = []
+    for asset in photos:
         source = store.DATA_ROOT / "projects" / project_id / "assets" / asset["stored_name"]
         if not source.is_file():
             raise FileNotFoundError(f"Stored asset missing: {asset['id']}")
-        target = image_dir / f"{asset['id']}{Path(asset['stored_name']).suffix.lower()}"
+        target = raw_dir / f"{asset['id']}{Path(asset['stored_name']).suffix.lower()}"
         shutil.copyfile(source, target)
-    return image_dir, len(images)
+        photo_paths.append(target)
+    for asset in videos:
+        source = store.DATA_ROOT / "projects" / project_id / "assets" / asset["stored_name"]
+        if not source.is_file():
+            raise FileNotFoundError(f"Stored video missing: {asset['id']}")
+        target = raw_dir / f"{asset['id']}{Path(asset['stored_name']).suffix.lower()}"
+        shutil.copyfile(source, target)
+        video_paths.append(target)
+
+    if min_images > 1 and video_paths:
+        ingest_output = root / "ingested"
+        ingest_command = [
+            sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "reference_ingest.py"),
+            *[str(path) for path in video_paths],
+            "--photos", *[str(path) for path in photo_paths],
+            "--job-id", job_id, "--output", str(ingest_output),
+            "--fps", os.environ.get("STUDIO_VIDEO_FPS", "2.0"),
+            "--max-frames-per-clip", os.environ.get("STUDIO_MAX_FRAMES_PER_CLIP", "60"),
+        ]
+        timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
+        ingested = runner(ingest_command, check=False, timeout=timeout, capture_output=True,
+                          text=True, cwd=Path(__file__).resolve().parents[1])
+        if ingested.returncode != 0:
+            raise RuntimeError("Video frame ingestion failed; check FFmpeg availability and source media.")
+        manifest = ingest_output / job_id / "manifest.json"
+        if not manifest.is_file():
+            raise RuntimeError("Video ingestion completed without writing its frame manifest.")
+        prepare_output = root / "input"
+        prepare_command = [
+            sys.executable, str(Path(__file__).resolve().parents[1] / "src" / "prepare_reconstruction.py"),
+            str(manifest), "--all-selected", "--output", str(prepare_output),
+        ]
+        prepared = runner(prepare_command, check=False, timeout=timeout, capture_output=True,
+                          text=True, cwd=Path(__file__).resolve().parents[1])
+        if prepared.returncode != 0:
+            raise RuntimeError("Selected video/photo frames could not be promoted for reconstruction.")
+        image_dir = prepare_output / "images"
+        selected = [p for p in image_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES]
+        if len(selected) < min_images:
+            raise ValueError(f"Frame ingestion produced only {len(selected)} usable images; at least {min_images} are required.")
+        return image_dir, len(selected)
+
+    if len(photo_paths) < min_images:
+        raise ValueError(f"This reconstruction route requires at least {min_images} supported still photo(s).")
+    image_dir = root / "input" / "images"
+    image_dir.mkdir(parents=True, exist_ok=False)
+    for source in photo_paths:
+        shutil.copyfile(source, image_dir / source.name)
+    return image_dir, len(photo_paths)
 
 
 def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
@@ -105,9 +157,9 @@ def run_job(job: dict, *, timeout_seconds: int = 6 * 60 * 60,
     if quality not in {"LOW", "MEDIUM", "HIGH", "EXTREME"}:
         raise ValueError("quality must be LOW, MEDIUM, HIGH, or EXTREME")
     min_images = 1 if backend == "triposr" else 2
-    image_dir, image_count = _stage_images(project_id, job_id, min_images=min_images)
-    root = store.DATA_ROOT / "jobs" / job_id
     timeout = max(60, min(int(timeout_seconds), 24 * 60 * 60))
+    image_dir, image_count = _stage_images(project_id, job_id, min_images=min_images, runner=runner, timeout_seconds=timeout)
+    root = store.DATA_ROOT / "jobs" / job_id
     log_path = root / "worker.log"
     root.mkdir(parents=True, exist_ok=True)
     if backend == "triposr":
