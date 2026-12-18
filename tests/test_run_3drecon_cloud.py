@@ -74,3 +74,12 @@ def test_rejects_segment_cache_from_another_capture(tmp_path):
     np.savez_compressed(cache, kf_9999=np.zeros((2, 2), dtype=np.int16))
     with pytest.raises(ValueError, match="does not match this capture"):
         run_3drecon_cloud(bundle, repo, tmp_path / "out.ply", segments_path=cache)
+
+
+def test_refuses_output_inside_source_bundle(tmp_path):
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (bundle / "bundle.json").write_text(json.dumps({"keyframes": [{"id": "kf_0001"}]}))
+    repo = _repo(tmp_path)
+    with pytest.raises(ValueError, match="outside the source capture"):
+        run_3drecon_cloud(bundle, repo, bundle / "cloud.ply")
