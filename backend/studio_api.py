@@ -255,9 +255,12 @@ def create_job(project_id: str, payload: JobCreate) -> dict:
     if backend not in ADAPTERS:
         raise HTTPException(422, f"Backend must be one of: {', '.join(sorted(ADAPTERS))}.")
     with db() as conn:
-        count = conn.execute("SELECT COUNT(*) FROM assets WHERE project_id=?", (project_id,)).fetchone()[0]
-    if count == 0:
-        raise HTTPException(409, "Add reference assets before creating a reconstruction job.")
+        count = conn.execute(
+            "SELECT COUNT(*) FROM assets WHERE project_id=? AND media_type='image'",
+            (project_id,),
+        ).fetchone()[0]
+    if count < 2:
+        raise HTTPException(409, "COLMAP/VGGT jobs currently require at least two uploaded still images.")
     job_id, created = uuid.uuid4().hex, now()
     status = "queued"
     message = "Queued for the COLMAP/VGGT worker. Processing has not started until a worker claims this job."
