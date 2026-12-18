@@ -179,3 +179,7 @@ Added a conservative GLB optimization wrapper around the forked glTF-Transform C
 ## Progress update — Strata:3D capture interoperability
 
 Added a direct importer for Strata capture folder and ZIP exports, supporting both v1 ARCore and v2 CameraX formats. V1 raw little-endian depth and confidence payloads are converted into the existing depth fusion inputs, with pose and tracking metadata preserved. V2 preserves photo orientation and intrinsics but does not manufacture world poses. Tracking interruptions split v1 coordinate segments.
+
+## Progress update — phone GLB preview
+
+Added a static mobile preview page using the forked Model Viewer web component. It opens a local GLB in-browser, supports touch orbit/pan/zoom, reset, optional auto-rotation and full-screen, and does not upload model data. The component is CDN-loaded; this is a viewer utility, not the complete capture/reconstruction UI.
