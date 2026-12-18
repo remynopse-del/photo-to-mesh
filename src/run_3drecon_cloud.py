@@ -69,6 +69,8 @@ def run_3drecon_cloud(
         raise FileNotFoundError(f"{repo} is not a usable 3d-recon checkout")
     if output.suffix.lower() != ".ply":
         raise ValueError("Output must use .ply")
+    if output == bundle or bundle in output.parents:
+        raise ValueError("Output must be outside the source capture bundle")
     report_path = output.with_suffix(output.suffix + ".recon.json")
     if output.exists() or report_path.exists():
         raise FileExistsError(f"Refusing to overwrite {output} or {report_path}")
