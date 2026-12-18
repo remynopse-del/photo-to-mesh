@@ -101,3 +101,15 @@ def test_manifest_records_perceptual_duplicates(tmp_path, monkeypatch):
     assert sum(frame["selected"] for frame in result["frames"]) == 1
     rejected = [frame for frame in result["frames"] if not frame["selected"]]
     assert rejected[0]["rejection_reason"] == "perceptual_duplicate"
+
+
+def test_hamming_hex_rejects_different_lengths():
+    with pytest.raises(ValueError, match="equal-length"):
+        _hamming_hex("00", "0000")
+
+
+def test_rejects_non_finite_fps_and_invalid_duplicate_distance(tmp_path):
+    with pytest.raises(ValueError, match="finite"):
+        ingest_references([], tmp_path / "nan", fps=float("nan"))
+    with pytest.raises(ValueError, match="duplicate_distance"):
+        ingest_references([], tmp_path / "distance", duplicate_distance=65)
