@@ -93,3 +93,7 @@ The `glTF-Transform` fork now has a conservative CLI wrapper at `src/optimize_gl
 ### Strata:3D direct capture importer
 
 The Strata:3D fork's documented `strata3d-capture` v1/v2 folder and ZIP formats are now accepted by `src/import_strata_capture.py`. V2 contributes CameraX photos, intrinsics and orientation metadata without fabricated poses. V1 contributes ARCore camera-to-world poses, raw `.d16` depth and optional `.c8` confidence converted for the existing depth-fusion worker. Tracking interruptions split coordinate segments conservatively. Strata remains a separate AGPL-3.0-or-later app; no Strata source has been copied into this repository.
+
+### Model Viewer preview
+
+The forked Model Viewer component is now used by a static phone-friendly preview at `web/preview/index.html`. It opens local GLB files with touch controls and does not upload the selected model. The component itself is loaded from the pinned Google CDN version 4.4.0.
