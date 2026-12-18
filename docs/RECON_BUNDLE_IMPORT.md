@@ -26,7 +26,9 @@ The importer copies images and optional depth PNGs into an isolated job folder a
 - Requires the canonical right-handed, Y-up, camera-forward -Z coordinate frame.
 - Checks every world-from-camera rotation for finite values, approximate orthonormality and determinant +1. Mirrored or scaled transforms are rejected.
 - Requires strictly increasing keyframe timestamps and safe relative image/depth paths contained within the source bundle.
-- A keyframe marked `relocalizing` and every later keyframe are marked rejected. A relocalization may reset ARCore's world frame; the current importer does not yet split one session into multiple coordinate-consistent segments.
+- A keyframe marked `relocalizing` is rejected because its pose is not trusted. The next `normal` keyframe starts a new `coordinate_segment`; later normal frames remain usable in that segment until another relocalization.
+- Frames marked `limited` are preserved for review but not selected for reconstruction by default.
+- Every frame carries `sensor_metadata.coordinate_segment`, and the manifest lists segment counts. Segment IDs describe independent ARCore world frames; they are not a registration between those frames.
 - Blur and exposure clipping remain visible review signals. The defaults do not automatically discard merely soft frames.
 
 ## What this does not do
