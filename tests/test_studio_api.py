@@ -10,7 +10,7 @@ def test_health():
     assert response.json()["status"] == "ok"
 
 
-def test_project_upload_and_blocked_job(monkeypatch, tmp_path):
+def test_project_upload_and_queued_job(monkeypatch, tmp_path):
     monkeypatch.setattr("backend.studio_api.DATA_ROOT", tmp_path)
     monkeypatch.setattr("backend.studio_api.DB_PATH", tmp_path / "studio.sqlite3")
     monkeypatch.setattr("backend.studio_api.API_TOKEN", "")
@@ -19,21 +19,21 @@ def test_project_upload_and_blocked_job(monkeypatch, tmp_path):
         project = client.post("/api/v1/projects", json={"name": "chair scan"})
         assert project.status_code == 201
         pid = project.json()["id"]
-        upload = client.post(
-            f"/api/v1/projects/{pid}/assets",
-            files={"file": ("view.jpg", b"\xff\xd8\xff\xe0fake-jpeg", "image/jpeg")},
-        )
-        assert upload.status_code == 201
-        assert upload.json()["media_type"] == "image"
+        for name in ("view-a.jpg", "view-b.jpg"):
+            upload = client.post(
+                f"/api/v1/projects/{pid}/assets",
+                files={"file": (name, b"\xff\xd8\xff\xe0fake-jpeg", "image/jpeg")},
+            )
+            assert upload.status_code == 201
+            assert upload.json()["media_type"] == "image"
         job = client.post(
             f"/api/v1/projects/{pid}/reconstruction-jobs",
             json={"backend": "colmap", "options": {"quality": "high"}},
         )
         assert job.status_code == 202
-        assert job.json()["status"] == "blocked"
-        assert "No worker is registered" in job.json()["message"]
-        assert client.get(f"/api/v1/jobs/{job.json()['id']}").json()["status"] == "blocked"
-
+        assert job.json()["status"] == "queued"
+        assert "worker claims" in job.json()["message"]
+        assert client.get(f"/api/v1/jobs/{job.json()['id']}").json()["status"] == "queued"
 
 def test_upload_rejects_fake_image_signature(monkeypatch, tmp_path):
     monkeypatch.setattr("backend.studio_api.DATA_ROOT", tmp_path)
