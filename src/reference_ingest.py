@@ -145,6 +145,7 @@ def ingest_references(
 
             source_record = {
                 "clip_id": clip_id,
+                "source_type": "video",
                 "source_path": str(source),
                 "source_name": source.name,
                 "source_start_seconds": source_start,
@@ -176,6 +177,7 @@ def ingest_references(
                     output_path = None
                 manifest["frames"].append({
                     "clip_id": clip_id,
+                    "source_type": "video",
                     "source_name": source.name,
                     "frame_index": item["frame_index"],
                     "timestamp_seconds": item["timestamp_seconds"],
