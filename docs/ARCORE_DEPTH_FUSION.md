@@ -33,4 +33,4 @@ The output is a binary little-endian PLY point cloud in metres, plus a `.fusion.
 - This is direct depth back-projection, not photogrammetric multi-view stereo. It does not correct ARCore drift, depth bias, rolling shutter, moving objects, or miscalibrated intrinsics.
 - No surface mesh is produced. Use the point cloud as geometry evidence and run independent measured-dimension checks before treating its dimensions as ground truth.
 
-The fusion stage is deliberately separate from COLMAP/VGGT. It consumes the phone's actual depth and pose records; the image-only backends do not automatically use these records as priors.
+The fusion stage is deliberately separate from COLMAP/VGGT. It consumes the phone's actual depth and pose records; the image-only backends do not automatically use these records as priors. Separate segment PLYs are not in a shared coordinate frame merely because they came from one capture session.
