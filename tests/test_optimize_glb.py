@@ -46,8 +46,9 @@ def test_refuses_overwrite_and_same_path(tmp_path):
     source = _glb(tmp_path / "source.glb")
     with pytest.raises(ValueError, match="different"):
         optimize_glb(source, source)
+    existing = _glb(tmp_path / "existing.glb")
     with pytest.raises(FileExistsError):
-        optimize_glb(source, source)
+        optimize_glb(source, existing)
 
 
 def test_rejects_non_glb_inputs(tmp_path):
