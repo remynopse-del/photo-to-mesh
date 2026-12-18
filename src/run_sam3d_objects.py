@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -45,7 +46,7 @@ def run_sam3d_objects(
 
     sys.path.insert(0, str(repo))
     sys.path.insert(0, str(repo / "notebook"))
-    if "CONDA_PREFIX" not in __import__("os").environ:
+    if "CONDA_PREFIX" not in os.environ:
         raise RuntimeError("Activate the upstream SAM 3D Objects conda/mamba environment first.")
     try:
         import numpy as np
