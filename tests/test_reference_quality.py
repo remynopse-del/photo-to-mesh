@@ -30,6 +30,22 @@ def test_reports_counts_sharpness_and_gap(tmp_path):
     assert any("gap" in warning for warning in report["warnings"])
 
 
+def test_supports_legacy_timestamp_field_and_counts_empty_sources(tmp_path):
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps({
+        "job_id": "legacy",
+        "sources": [{"clip_id": "clip_001"}, {"clip_id": "clip_002"}],
+        "frames": [
+            {"selected": True, "timestamp": 0.0, "sharpness": 10.0, "clip_id": "clip_001"},
+            {"selected": True, "timestamp": 4.0, "sharpness": 12.0, "clip_id": "clip_001"},
+        ],
+    }), encoding="utf-8")
+    report = analyze_manifest(path, min_selected_frames=2, max_timestamp_gap_seconds=2.0)
+    assert report["source_count"] == 2
+    assert report["timestamp_coverage"]["largest_gap_seconds"] == 4.0
+    assert any("gap" in warning for warning in report["warnings"])
+
+
 def test_ignores_rejected_frames(tmp_path):
     path = write_manifest(tmp_path, [frame(0), frame(1, selected=False)])
     report = analyze_manifest(path, min_selected_frames=1)
