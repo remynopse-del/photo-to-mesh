@@ -79,9 +79,9 @@ def import_recon_bundle(
 ) -> dict:
     """Copy valid SessionBundle keyframes into a reviewable ingestion manifest.
 
-    Frames after the first relocalization are retained but marked rejected:
-    their poses may belong to a new ARCore world frame and this importer does
-    not yet split a bundle into independently reconstructable segments.
+    Relocalizing frames are rejected, and the next normally tracked frame
+    begins a new coordinate segment. Segment IDs are preserved so downstream
+    fusion cannot silently combine unrelated ARCore world frames.
     """
     source = Path(bundle_dir).expanduser().resolve()
     bundle_path = source / "bundle.json"
@@ -118,7 +118,9 @@ def import_recon_bundle(
     seen_ids = set()
     seen_paths = set()
     previous_timestamp = -1
-    crossed_relocalization = False
+    pending_new_segment = False
+    coordinate_segment = 0
+    segment_counts: dict[int, int] = {}
     for index, record in enumerate(keyframes):
         if not isinstance(record, dict):
             raise ValueError(f"Keyframe {index} must be an object")
@@ -144,13 +146,19 @@ def import_recon_bundle(
         if blur < 0 or not 0 <= exposure <= 1:
             raise ValueError(f"Keyframe {index} has invalid blur or exposure metadata")
         tracking = record.get("tracking_state")
-        if tracking not in {"normal", "relocalizing"}:
+        if tracking not in {"normal", "limited", "relocalizing"}:
             raise ValueError(f"Keyframe {index} has unsupported tracking_state")
         if tracking == "relocalizing":
-            crossed_relocalization = True
+            pending_new_segment = True
+        elif tracking == "normal" and pending_new_segment:
+            coordinate_segment += 1
+            pending_new_segment = False
         reasons = []
-        if crossed_relocalization:
-            reasons.append("tracking_world_frame_discontinuity")
+        if tracking == "relocalizing":
+            reasons.append("tracking_relocalizing")
+        elif tracking == "limited":
+            reasons.append("tracking_limited")
+        segment_counts[coordinate_segment] = segment_counts.get(coordinate_segment, 0) + 1
         if blur < min_blur_score:
             reasons.append("below_min_blur_score")
         if exposure > max_exposure_clip_ratio:
@@ -169,6 +177,7 @@ def import_recon_bundle(
             "id": key_id, "image": image_path, "depth": depth_path,
             "timestamp_ns": timestamp_ns, "pose": pose, "intrinsics": intrinsics,
             "blur": blur, "exposure": exposure, "tracking": tracking,
+            "coordinate_segment": coordinate_segment,
             "selected": not reasons, "rejection_reason": ",".join(reasons) if reasons else None,
             "heading_deg": record.get("heading_deg"),
         })
@@ -201,6 +210,10 @@ def import_recon_bundle(
             "sampled_count": len(validated),
             "selected_count": sum(item["selected"] for item in validated),
         }],
+        "coordinate_segments": [
+            {"segment_id": segment_id, "keyframe_count": count}
+            for segment_id, count in sorted(segment_counts.items())
+        ],
         "frames": [],
     }
     try:
@@ -237,6 +250,7 @@ def import_recon_bundle(
                     "pose_determinant": item["pose"]["determinant"],
                     "intrinsics": item["intrinsics"],
                     "tracking_state": item["tracking"],
+                    "coordinate_segment": item["coordinate_segment"],
                     "heading_deg": item["heading_deg"],
                     "coordinate_frame": frame,
                 },
