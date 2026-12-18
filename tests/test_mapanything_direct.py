@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from src.run_mapanything_direct import run_mapanything_direct
 
 
