@@ -60,7 +60,7 @@ Do not put GPU credentials or model weights in the browser. Uploads should be re
 - [RealityScan Mobile step-by-step](https://dev.epicgames.com/documentation/realityscan-mobile/realityscan-step-by-step-guide): project creation, capture control, review, reconstruction-region setup, processing and project status.
 - [KIRI Engine Photo Scan](https://www.kiriengine.app/features/photo-scan): photo-based capture, mesh editing and output-quality controls.
 
-These are workflow references, not claims of feature parity. This prototype intentionally avoids copying proprietary UI artwork or claiming cloud reconstruction capabilities it does not have.
+These are workflow references, not claims of feature parity. This prototype intentionally avoids copying proprietary UI artwork or claiming unconfigured cloud reconstruction capabilities.
 
 ## Optional backend connection
 
