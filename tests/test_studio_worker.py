@@ -74,16 +74,14 @@ def test_worker_marks_job_completed_only_after_real_report(monkeypatch, tmp_path
     assert (tmp_path / "jobs" / jid / "result.json").is_file()
 
 
-def test_worker_rejects_unsupported_backend(monkeypatch, tmp_path):
+def test_worker_marks_unsupported_backend_failed(monkeypatch, tmp_path):
     _setup(monkeypatch, tmp_path)
     pid, jid = _project_with_images(tmp_path)
     with studio_api.db() as conn:
         conn.execute("UPDATE jobs SET backend='triposr' WHERE id=?", (jid,))
         conn.commit()
-    job = worker.claim_next_job()
-    try:
-        worker.run_job(job)
-    except ValueError as exc:
-        assert "does not support" in str(exc)
-    else:
-        raise AssertionError("unsupported backend unexpectedly ran")
+    result = worker.process_once()
+    with studio_api.db() as conn:
+        row = conn.execute("SELECT status FROM jobs WHERE id=?", (jid,)).fetchone()
+    assert result["status"] == "failed"
+    assert row["status"] == "failed"
