@@ -85,3 +85,25 @@ def test_worker_marks_unsupported_backend_failed(monkeypatch, tmp_path):
         row = conn.execute("SELECT status FROM jobs WHERE id=?", (jid,)).fetchone()
     assert result["status"] == "failed"
     assert row["status"] == "failed"
+
+
+def test_mapanything_worker_requires_real_glb_and_records_path(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    pid, jid = _project_with_images(tmp_path)
+    monkeypatch.setenv("MAPANYTHING_REPO", str(tmp_path / "map-anything"))
+    monkeypatch.setenv("MAPANYTHING_PYTHON", "python-mapanything")
+    job = worker.claim_next_job()
+    def fake_runner(command, **kwargs):
+        output = Path(command[command.index("--output") + 1])
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "dense_mesh.glb").write_bytes(b"glTF")
+        (output / "mapanything-report.json").write_text(json.dumps({"backend":"MapAnything"}))
+        class Result:
+            returncode = 0
+        return Result()
+    result = worker.run_job(job, runner=fake_runner)
+    assert result["backend"] == "mapanything"
+    assert result["glb_relative_path"].endswith("dense_mesh.glb")
+    with studio_api.db() as conn:
+        row = conn.execute("SELECT status FROM jobs WHERE id=?", (jid,)).fetchone()
+    assert row["status"] == "completed"
