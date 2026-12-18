@@ -80,6 +80,7 @@ def prepare_reconstruction(
                 "frame_index": record.get("frame_index"),
                 "timestamp_seconds": record.get("timestamp_seconds"),
                 "timestamp_ns": record.get("timestamp_ns"),
+                "coordinate_segment": (record.get("sensor_metadata") or {}).get("coordinate_segment"),
                 "depth_file": depth_file,
                 "sensor_metadata": record.get("sensor_metadata"),
             })
