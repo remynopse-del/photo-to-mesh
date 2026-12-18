@@ -106,4 +106,7 @@ The fork's README describes offline Android Gaussian-splat capture and PLY/SPLAT
 ### 2026 update: MapAnything and VGGT-Omega
 
 - MapAnything's current upstream README exposes a direct `scripts/demo_colmap.py` image-only inference path, GLB export, and an Apache-2.0 model checkpoint. The worker now uses this direct path rather than requiring an existing COLMAP sparse model first. Code and checkpoint licensing are distinct; the adapter explicitly selects `facebook/map-anything-apache`. 
+- Official VGGT's code/checkpoint terms are version-sensitive: the original checkpoint remains non-commercial while the newer VGGT-1B-Commercial checkpoint has an access/application gate. Confirm exact weights and license before commercial deployment.
 - Official VGGT-Omega is a newer 2026 geometry model with public inference examples and checkpoint access gating. The existing MapAnything upstream README lists VGGT-Omega among optional external model integrations. It is a promising next fork/worker target, but is not yet wired into this worker. Check checkpoint access and license terms before deploying.
+
+- VGGT licensing is version/checkpoint-sensitive: the official repository distinguishes the original research checkpoint from the newer `VGGT-1B-Commercial` checkpoint, which has an access/application gate. Verify the exact checkpoint license before commercial use; do not assume that a code-license update automatically relicenses older weights.
