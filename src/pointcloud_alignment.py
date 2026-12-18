@@ -54,8 +54,9 @@ def align_point_clouds(
         raise FileNotFoundError(target_file)
     if source_file == target_file or output_file in {source_file, target_file}:
         raise ValueError("Source, target, and output paths must be different")
-    if output_file.exists():
-        raise FileExistsError(f"Refusing to overwrite aligned cloud: {output_file}")
+    sidecar = output_file.with_suffix(output_file.suffix + ".alignment.json")
+    if output_file.exists() or sidecar.exists():
+        raise FileExistsError(f"Refusing to overwrite aligned cloud or report: {output_file}")
     if not math.isfinite(max_correspondence_distance) or max_correspondence_distance <= 0:
         raise ValueError("max_correspondence_distance must be positive and finite")
     if not isinstance(max_iterations, int) or not 1 <= max_iterations <= 5000:
@@ -126,9 +127,6 @@ def align_point_clouds(
             "Partial overlap, repeated geometry, moving objects, and outliers can produce misleading alignments.",
         ],
     }
-    sidecar = output_file.with_suffix(output_file.suffix + ".alignment.json")
-    if sidecar.exists():
-        raise FileExistsError(f"Refusing to overwrite alignment report: {sidecar}")
     report["report_file"] = str(sidecar)
     sidecar.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
