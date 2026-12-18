@@ -415,3 +415,14 @@ For a set of overlapping point clouds, `src/register_scan_set.py` now connects g
       --voxel-size 0.02 --min-fitness 0.15
 
 See [`docs/SCAN_SET_REGISTRATION.md`](docs/SCAN_SET_REGISTRATION.md). Loop closures are user-specified rather than guessed; all alignment remains rigid and requires separate measured scale calibration.
+
+ 
+## Optional GPU model adapters
+
+The branch now includes worker-side adapters for the other existing model forks:
+
+- src/run_trellis2.py: single-image textured GLB generation with TRELLIS.2 (Linux/NVIDIA GPU; upstream documents at least 24 GB VRAM).
+- src/run_sam3d_objects.py: single-image Gaussian-splat PLY generation (upstream documents at least 32 GB VRAM, gated checkpoint access, and a separate SAM License).
+- src/run_nerfstudio_export.py: point-cloud, TSDF, or Poisson export from an already trained Nerfstudio config.
+
+See docs/OPTIONAL_MODEL_ADAPTERS.md. These are optional cloud-worker integrations, not Android dependencies. SAM 3D output is a Gaussian-splat PLY, not a normal mesh or XYZ point cloud; TRELLIS.2 single-image output is generative and not metric. Preserve backend provenance and run scale/mesh QA where appropriate.
