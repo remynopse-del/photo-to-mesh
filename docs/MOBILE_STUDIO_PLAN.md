@@ -155,3 +155,14 @@ does not integrate IMU into poses or estimate camera/IMU extrinsics. New unit
 tests cover the mapping, timestamp drift, missing PTS, and invalid indices;
 they have not yet been executed. GitHub Actions still reports no workflow run
 for the latest commit, so no CI pass is claimed.
+
+
+## Progress update — raw IMU quality gate
+
+Added `src/analyze_videoimu_imu.py` and regression tests. The tool audits
+timestamp cadence, dropped-sample gaps, measured-versus-advertised rate,
+Android sensor accuracy enums, per-axis raw vector statistics, and
+non-overlapping Allan deviation when timestamps are sufficiently uniform.
+It retains raw units and refuses to claim pose integration or calibrated noise
+parameters. This establishes a data-quality gate before future visual-inertial
+calibration and estimation.
