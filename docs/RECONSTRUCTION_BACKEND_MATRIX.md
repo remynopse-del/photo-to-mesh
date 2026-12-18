@@ -11,6 +11,7 @@ they solve different problems and produce different output guarantees.
 | SAM 3D Objects (fork present) | Single-image object reconstruction in clutter/occlusion | Image + object mask | Gaussian-splat PLY | Worker adapter implemented; gated checkpoint, SAM License, 32 GB VRAM |
 | Hunyuan3D-2.1 / 2mv (existing photo-to-mesh engine) | Generative shape creation from one or several named views | Image or 1–4 named views | Mesh; optional generated materials | Main generative asset route |
 | TRELLIS.2 (fork present) | High-detail image-to-3D with rich material attributes and complex topology | Image | Textured GLB / PBR attributes | Worker adapter implemented; Linux/NVIDIA GPU, 24 GB VRAM, checkpoint terms separate |
+| TripoSR (recommended fork candidate) | Fast single-image object reconstruction | Single image | OBJ or GLB mesh | Worker adapter implemented; upstream documents about 6 GB VRAM for one image; MIT declared upstream |
 | Nerfstudio (fork present) | Capturable scene representation and interactive NeRF workflows | Existing trained config | Point cloud, TSDF or Poisson mesh candidate | Export adapter implemented; data preparation/training remain external |
 | MapAnything (fork present) | Unified metric multi-view geometry and depth/camera inference | Multiple images, optionally calibration/poses/depth | Metric geometry, camera and depth outputs; COLMAP-to-GLB demo | Adapter implemented for COLMAP staging and GLB export |
 
@@ -48,7 +49,7 @@ they solve different problems and produce different output guarantees.
 
 ## Implementation status
 
-The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, FPFH/RANSAC global pairwise registration, and multiway pose-graph optimization. SAM 3D Objects and TRELLIS.2 have optional single-image worker adapters; Nerfstudio has an export adapter for existing trained configs. Their GPU requirements, output types, model licensing, and remaining training/data-preparation work are documented in docs/OPTIONAL_MODEL_ADAPTERS.md. Global pairwise registration can estimate transforms for difficult scan pairs; the multiway optimizer consumes reviewed pairwise transforms. Automated pair selection, a mobile visual review interface, and direct adapters for SAM 3D/TRELLIS.2/Nerfstudio remain future work.
+The current branch has multi-clip/photo ingestion, selected-frame handoff, capture-quality preflight, COLMAP and MapAnything adapters, measured scale calibration, mesh-integrity inspection, pairwise ICP, FPFH/RANSAC global pairwise registration, and multiway pose-graph optimization. SAM 3D Objects, TRELLIS.2, and TripoSR have optional single-image worker adapters; Nerfstudio has an export adapter for existing trained configs. Their GPU requirements, output types, model licensing, and remaining training/data-preparation work are documented in docs/OPTIONAL_MODEL_ADAPTERS.md and docs/TRIPOSR_ADAPTER.md. Global pairwise registration can estimate transforms for difficult scan pairs; the multiway optimizer consumes reviewed pairwise transforms. A mobile visual review interface and full cloud-job orchestration remain future work.
 
 
 ## Scan-set registration stage
