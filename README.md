@@ -320,3 +320,26 @@ Built on [Hunyuan3D](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1),
 [VGGT](https://github.com/facebookresearch/vggt),
 [2D Gaussian Splatting](https://github.com/hbb1/2d-gaussian-splatting), and
 [Gradio](https://www.gradio.app/).
+
+
+## Mobile reference capture preflight
+
+The development branch also includes a multi-source ingestion and review handoff:
+
+1. Ingest multiple video clips and still photos into an isolated job manifest.
+2. Inspect selected/rejected frames and their sharpness/timestamp metadata.
+3. Run a capture preflight report before reconstruction:
+
+```bash
+python src/reference_quality.py data/jobs/chair_scan_01/manifest.json \
+  --min-frames 8 --max-gap 3.0 --output data/jobs/chair_scan_01/quality_report.json
+```
+
+4. Promote reviewed frames with `src/prepare_reconstruction.py`, then run the
+   optional COLMAP wrapper or an existing learned reconstruction route.
+
+The preflight reports capture metadata, not geometric accuracy. Inspect all
+sides and important details manually; no metadata-only check can prove full
+viewpoint coverage or reveal occluded surfaces. See
+[`docs/REFERENCE_INGESTION.md`](docs/REFERENCE_INGESTION.md) and
+[`docs/REFERENCE_QUALITY.md`](docs/REFERENCE_QUALITY.md).
