@@ -107,3 +107,32 @@ def test_mapanything_worker_requires_real_glb_and_records_path(monkeypatch, tmp_
     with studio_api.db() as conn:
         row = conn.execute("SELECT status FROM jobs WHERE id=?", (jid,)).fetchone()
     assert row["status"] == "completed"
+
+
+def test_triposr_worker_accepts_one_photo_and_validates_glb(monkeypatch, tmp_path):
+    import trimesh
+    _setup(monkeypatch, tmp_path)
+    pid, jid = _project_with_images(tmp_path)
+    with studio_api.db() as conn:
+        second = conn.execute("SELECT id,stored_name FROM assets WHERE project_id=? ORDER BY created_at DESC LIMIT 1", (pid,)).fetchone()
+        conn.execute("DELETE FROM assets WHERE id=?", (second["id"],))
+        conn.execute("UPDATE jobs SET backend='triposr' WHERE id=?", (jid,))
+        conn.commit()
+    (tmp_path / "projects" / pid / "assets" / second["stored_name"]).unlink()
+    monkeypatch.setenv("TRIPOSR_REPO", str(tmp_path / "TripoSR"))
+    monkeypatch.setenv("TRIPOSR_PYTHON", "python-triposr")
+    job = worker.claim_next_job()
+    def fake_runner(command, **kwargs):
+        output = Path(command[command.index("--output") + 1])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        trimesh.creation.box().export(output)
+        report = output.with_suffix(output.suffix + ".triposr.json")
+        report.write_text(json.dumps({"backend":"TripoSR","coordinate_scale":"normalized"}))
+        class Result:
+            returncode = 0
+        return Result()
+    result = worker.run_job(job, runner=fake_runner)
+    assert result["backend"] == "triposr"
+    assert result["image_count"] == 1
+    assert result["glb_relative_path"].endswith("model.glb")
+    assert result["geometry_validation"]["triangle_count"] > 0
