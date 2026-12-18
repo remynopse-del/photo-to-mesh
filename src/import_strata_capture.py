@@ -141,6 +141,9 @@ def import_strata_capture(
         seen_indices: set[int] = set()
         previous_timestamp = -1
         previous_index = -1
+        coordinate_segment = 0
+        had_active_tracking = False
+        previous_tracking_active = False
         for line_number, line in enumerate(lines, start=1):
             if not line.strip():
                 continue
@@ -202,8 +205,16 @@ def import_strata_capture(
             tracking = record.get("tracking")
             selected = sharpness >= min_sharpness
             reasons = []
+            frame_segment = coordinate_segment
             if version == 1:
-                if tracking != "tracking":
+                tracking_active = tracking == "tracking"
+                if tracking_active and had_active_tracking and not previous_tracking_active:
+                    coordinate_segment += 1
+                frame_segment = coordinate_segment
+                if tracking_active:
+                    had_active_tracking = True
+                previous_tracking_active = tracking_active
+                if not tracking_active:
                     selected = False
                     reasons.append("tracking_not_active")
                 pose = record.get("pose")
@@ -259,6 +270,7 @@ def import_strata_capture(
                     "rotation_degrees": rotation_degrees, "sharpness": sharpness, "orientation": orientation,
                     "orientation_matrix": orientation_matrix, "pose_matrix": pose_matrix, "translation": translation,
                     "tracking": tracking, "selected": selected, "reasons": reasons,
+                    "coordinate_segment": frame_segment,
                     "depth_png": depth_png.getvalue(), "depth_rel": depth_rel,
                     "confidence_png": confidence_png_bytes, "confidence_rel": confidence_rel,
                     "exposure_ns": record.get("exposureNs"), "iso": record.get("iso"),
@@ -336,6 +348,7 @@ def import_strata_capture(
                     "intrinsics": {**item["intrinsics"], "width": item["width"], "height": item["height"]},
                     "tracking_state": item["tracking"],
                     "rotation_degrees_clockwise": item["rotation_degrees"],
+                    "coordinate_segment": item["coordinate_segment"] if version == 1 else None,
                     "device_orientation_to_world": item["orientation"],
                     "device_orientation_matrix": item["orientation_matrix"],
                 }
@@ -343,7 +356,7 @@ def import_strata_capture(
                     sensor_metadata["pose_world_from_camera"] = {
                         "R": item["pose_matrix"], "t": item["translation"]
                     }
-                    sensor_metadata["coordinate_segment"] = 0
+                    sensor_metadata["coordinate_segment"] = item["coordinate_segment"]
                 manifest["frames"].append({
                     "source_type": "strata_capture",
                     "clip_id": manifest_source.get("id"),
