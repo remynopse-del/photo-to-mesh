@@ -12,7 +12,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-try:\n    from .common import list_images\nexcept ImportError:  # direct script execution\n    from common import list_images
+try:
+    from .common import list_images
+except ImportError:  # direct script execution
+    from common import list_images
 
 
 def build_backend_command(
@@ -36,12 +39,29 @@ def build_backend_command(
             command.extend(["--masks", str(Path(masks_dir).expanduser().resolve())])
         return command
     if backend == "colmap":
+        if masks_dir is not None:
+            raise ValueError("masks_dir is supported only by the VGGT backend")
         return [
             sys.executable, str(Path(__file__).resolve().with_name("run_colmap.py")),
             "--images", str(images), "--workspace", str(scene),
             "--quality", quality, "--executable", colmap_executable,
         ]
     raise ValueError("backend must be 'vggt' or 'colmap'")
+
+
+def _find_sparse_model(scene: Path) -> Path | None:
+    """Find a COLMAP model directory, accepting binary or text model files."""
+    required_sets = (
+        {"cameras.bin", "images.bin", "points3D.bin"},
+        {"cameras.txt", "images.txt", "points3D.txt"},
+    )
+    for candidate in (scene / "sparse" / "0", scene / "sparse"):
+        if not candidate.is_dir():
+            continue
+        names = {item.name for item in candidate.iterdir() if item.is_file()}
+        if any(required.issubset(names) for required in required_sets):
+            return candidate
+    return None
 
 
 def run_reconstruction(
@@ -56,24 +76,25 @@ def run_reconstruction(
     images = Path(images_dir).expanduser().resolve()
     scene = Path(scene_dir).expanduser().resolve()
     image_paths = list_images(images)
-    if masks_dir is not None and not Path(masks_dir).expanduser().is_dir():
-        raise NotADirectoryError(Path(masks_dir).expanduser())
+    masks = Path(masks_dir).expanduser().resolve() if masks_dir is not None else None
+    if masks is not None and not masks.is_dir():
+        raise NotADirectoryError(masks)
     if scene.exists() and any(scene.iterdir()):
         raise FileExistsError(f"Refusing to overwrite non-empty scene folder: {scene}")
 
     command = build_backend_command(
-        backend, images, scene, masks_dir=masks_dir,
+        backend, images, scene, masks_dir=masks,
         quality=quality, colmap_executable=colmap_executable,
     )
     completed = subprocess.run(command, check=False)
     if completed.returncode != 0:
         raise subprocess.CalledProcessError(completed.returncode, command)
 
-    sparse_candidates = [scene / "sparse" / "0", scene / "sparse"]
-    sparse_dir = next((candidate for candidate in sparse_candidates if candidate.is_dir()), None)
+    sparse_dir = _find_sparse_model(scene)
     if sparse_dir is None:
         raise RuntimeError(
-            f"{backend} exited successfully but no sparse reconstruction directory was found in {scene}"
+            f"{backend} exited successfully but no valid COLMAP sparse model "
+            f"(cameras, images, points3D) was found in {scene}"
         )
     return {
         "schema_version": 1,
@@ -105,7 +126,9 @@ def main() -> None:
     )
     rendered = json.dumps(result, indent=2)
     if args.report:
-        Path(args.report).expanduser().write_text(rendered + "\\n", encoding="utf-8")
+        report_path = Path(args.report).expanduser()
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(rendered + "\\n", encoding="utf-8")
     print(rendered)
 
 
