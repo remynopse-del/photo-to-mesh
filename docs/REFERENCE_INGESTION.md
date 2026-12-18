@@ -6,7 +6,15 @@ The new ingestion utility creates a self-contained job directory for one or more
 
 ```bash
 source .venv/bin/activate
-python src/reference_ingest.py   /path/to/turntable_front.mp4   /path/to/turntable_back.mp4   --job-id object_scan_001   --fps 2   --max-frames-per-clip 60   --window 3   --output data/jobs
+python src/reference_ingest.py \
+  /path/to/turntable_front.mp4 \
+  /path/to/turntable_back.mp4 \
+  --photos /path/to/front.jpg /path/to/detail.png \
+  --job-id object_scan_001 \
+  --fps 2 \
+  --max-frames-per-clip 60 \
+  --window 3 \
+  --output data/jobs
 ```
 
 Still photos can be supplied with `--photos`; they are added to the same manifest and deduplicated against video-derived frames. A photo-only job is also valid:
