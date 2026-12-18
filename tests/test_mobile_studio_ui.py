@@ -44,8 +44,8 @@ def test_mobile_studio_supports_media_intake_and_local_glb_preview():
 
 def test_preview_does_not_claim_reconstruction_is_connected():
     source = Path("web/studio/index.html").read_text(encoding="utf-8").lower()
-    assert "reconstruction api is not connected" in source
-    assert "not connected" in source
+    assert "configure form3d_api_base to connect the backend" in source.lower()
+    assert "draft saved locally" in source.lower()
 
 
 def test_capture_ui_has_opt_in_persistent_api_upload():
