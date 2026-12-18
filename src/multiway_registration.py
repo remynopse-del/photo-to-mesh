@@ -126,7 +126,7 @@ def optimize_pose_graph(
     report_path = output.with_suffix(output.suffix + ".posegraph.json")
     if output.suffix.lower() not in {".ply", ".pcd", ".xyz", ".xyzn", ".xyzrgb", ".pts"}:
         raise ValueError("Output must use a supported point-cloud extension: .ply, .pcd, .xyz, .xyzn, .xyzrgb, .pts")
-    if output in cloud_paths or output.exists() or report_path.exists():
+    if output in cloud_paths or report_path in cloud_paths or output.exists() or report_path.exists():
         raise FileExistsError(f"Refusing to overwrite an input, output, or report: {output}")
 
     clouds = [o3d.io.read_point_cloud(str(path)) for path in cloud_paths]
