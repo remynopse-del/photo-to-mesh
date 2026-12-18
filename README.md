@@ -403,3 +403,15 @@ When multiple overlapping scans have pairwise source-to-target transforms, combi
 ## Global and multiway point-cloud registration
 
 For scans without a known initial pose, use `python src/global_pointcloud_registration.py --source scan_b.ply --target scan_a.ply --output scan_b_aligned.ply` to estimate a coarse FPFH/RANSAC transform and refine it with ICP. Add reviewed pairwise transforms to a connected graph, then run `python src/multiway_registration.py --manifest posegraph.json --output merged.ply` to optimize all scan poses together. Both stages write audit sidecars and preserve the distinction between rigid alignment and metric scale. See [`docs/GLOBAL_POINTCLOUD_REGISTRATION.md`](docs/GLOBAL_POINTCLOUD_REGISTRATION.md) and [`docs/MULTIWAY_REGISTRATION.md`](docs/MULTIWAY_REGISTRATION.md).
+
+
+## Automated scan-set registration
+
+For a set of overlapping point clouds, `src/register_scan_set.py` now connects global pairwise registration to multiway pose-graph optimization. It registers adjacent scans, optionally attempts explicitly listed loop closures, rejects weak pairwise matches, and preserves pairwise artifacts for review:
+
+    python src/register_scan_set.py \\
+      --manifest data/jobs/room/scans.json \\
+      --output data/jobs/room/merged.ply \\
+      --voxel-size 0.02 --min-fitness 0.15
+
+See [`docs/SCAN_SET_REGISTRATION.md`](docs/SCAN_SET_REGISTRATION.md). Loop closures are user-specified rather than guessed; all alignment remains rigid and requires separate measured scale calibration.
