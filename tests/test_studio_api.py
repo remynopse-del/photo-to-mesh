@@ -104,3 +104,25 @@ def test_triposr_accepts_one_photo_but_multiview_requires_two(monkeypatch, tmp_p
             json={"backend": "mapanything"},
         )
         assert mapanything.status_code == 409
+
+
+def test_multiview_job_can_be_queued_from_video_clip(monkeypatch, tmp_path):
+    monkeypatch.setattr("backend.studio_api.DATA_ROOT", tmp_path)
+    monkeypatch.setattr("backend.studio_api.DB_PATH", tmp_path / "studio.sqlite3")
+    monkeypatch.setattr("backend.studio_api.API_TOKEN", "")
+    monkeypatch.setenv("STUDIO_ALLOW_INSECURE", "1")
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "video scan"}).json()
+        pid = project["id"]
+        upload = client.post(
+            f"/api/v1/projects/{pid}/assets",
+            files={"file": ("turntable.mp4", b"\\x00\\x00\\x00\\x18ftypisom", "video/mp4")},
+        )
+        assert upload.status_code == 201
+        assert upload.json()["media_type"] == "video"
+        job = client.post(
+            f"/api/v1/projects/{pid}/reconstruction-jobs",
+            json={"backend": "colmap"},
+        )
+        assert job.status_code == 202
+        assert job.json()["status"] == "queued"
